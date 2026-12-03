@@ -44,6 +44,8 @@ const SchoolForm = ({ part }) => {
   const [types, setTypes] = useState([]);
   useEffect(() => { apiClient.get('/schools/institution-types').then((r) => setTypes(r.data.types || [])).catch(() => {}); }, []);
   const logoRef = useRef(null);
+  const bankLogoRef = useRef(null);
+  const [busyBankLogo, setBusyBankLogo] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -53,7 +55,7 @@ const SchoolForm = ({ part }) => {
         name: s.name || '', nameUr: s.nameUr || '', institutionType: s.institutionType || 'school', motto: s.motto || '', academicYear: s.academicYear || '', phone: s.phone || '', website: s.website || '',
         principalName: s.principalName || '', principalEmail: s.principalEmail || '', timezone: s.timezone || 'Asia/Karachi', logo: s.logo || '',
         address: { street: '', city: '', province: '', postalCode: '', country: 'Pakistan', ...(s.address || {}) },
-        paymentInfo: { bankName: '', accountTitle: '', accountNumber: '', iban: '', jazzcash: '', easypaisa: '', instructions: '', ...(s.paymentInfo || {}) },
+        paymentInfo: { bankName: '', bankLogo: '', branch: '', accountTitle: '', accountNumber: '', iban: '', jazzcash: '', easypaisa: '', instructions: '', ...(s.paymentInfo || {}) },
       });
     } catch (e) { toast.error(e.response?.data?.message || 'Could not load school'); }
   }, []);
@@ -72,6 +74,22 @@ const SchoolForm = ({ part }) => {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setAddr = (k) => (e) => setF({ ...f, address: { ...f.address, [k]: e.target.value } });
   const setPay = (k) => (e) => setF({ ...f, paymentInfo: { ...f.paymentInfo, [k]: e.target.value } });
+
+  const changeBankLogo = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return toast.error('Please choose an image');
+    try {
+      setBusyBankLogo(true);
+      const small = await compressImage(file, 400, 0.9);
+      const fd = new FormData(); fd.append('file', small);
+      const up = await apiClient.post('/upload?purpose=branding', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const pi = { ...f.paymentInfo, bankLogo: up.data.url };
+      setF({ ...f, paymentInfo: pi });
+      await save({ paymentInfo: pi });
+    } catch (err) { toast.error(err.response?.data?.message || err.message); }
+    finally { setBusyBankLogo(false); }
+  };
 
   const changeLogo = async (e) => {
     const file = e.target.files?.[0]; e.target.value = '';
@@ -92,8 +110,20 @@ const SchoolForm = ({ part }) => {
     return (
       <Card className="max-w-3xl space-y-4">
         <div><h2 className="text-xl font-black text-[#1b2837]">Where should parents send fees?</h2><p className="text-xs text-[#5b6b7b]">Shown on the Fees screen of every parent and student, above the screenshot upload.</p></div>
+        <div className="flex flex-wrap items-center gap-4">
+          {f.paymentInfo.bankLogo
+            ? <img src={f.paymentInfo.bankLogo} alt={`${f.paymentInfo.bankName || 'Bank'} logo`} className="h-16 w-28 rounded-xl border border-[#e3e7e7] bg-white object-contain p-1" />
+            : <div className="flex h-16 w-28 items-center justify-center rounded-xl border border-dashed border-[#e3e7e7] bg-[#f7f6f2] text-[11px] text-[#5b6b7b]">No bank logo</div>}
+          <div>
+            <input ref={bankLogoRef} type="file" accept="image/*" className="hidden" onChange={changeBankLogo} />
+            <button type="button" disabled={busyBankLogo} onClick={() => bankLogoRef.current?.click()} className={btn}>{busyBankLogo ? 'Uploading…' : f.paymentInfo.bankLogo ? 'Change bank logo' : 'Add the bank logo'}</button>
+            {f.paymentInfo.bankLogo && <button type="button" onClick={() => { const pi = { ...f.paymentInfo, bankLogo: '' }; setF({ ...f, paymentInfo: pi }); save({ paymentInfo: pi }); }} className="ms-2 text-xs font-bold text-[#9f1239] hover:underline">Remove</button>}
+            <p className="mt-1 text-[11px] text-[#5b6b7b]">It appears on the fee challan, the invoice and the receipt, next to where the money is to be sent.</p>
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Bank name"><input className={inputCls} value={f.paymentInfo.bankName} onChange={setPay('bankName')} placeholder="e.g. Meezan Bank" /></Field>
+          <Field label="Branch (optional)"><input className={inputCls} value={f.paymentInfo.branch} onChange={setPay('branch')} placeholder="e.g. F-8 Markaz, Islamabad" /></Field>
           <Field label="Account title"><input className={inputCls} value={f.paymentInfo.accountTitle} onChange={setPay('accountTitle')} /></Field>
           <Field label="Account number"><input className={inputCls} value={f.paymentInfo.accountNumber} onChange={setPay('accountNumber')} /></Field>
           <Field label="IBAN"><input className={inputCls} value={f.paymentInfo.iban} onChange={setPay('iban')} /></Field>

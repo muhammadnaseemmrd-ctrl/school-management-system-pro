@@ -38,6 +38,10 @@ const GROUPS = {
     'invoice.total': { label: 'Total (PKR)', sample: '18,500' }, 'invoice.paid': { label: 'Paid (PKR)', sample: '0' }, 'invoice.balance': { label: 'Balance (PKR)', sample: '18,500' },
     'invoice.lines': { label: 'Fee lines (list)', sample: 'Tuition 15,000\nTransport 3,500', multiline: true }, 'invoice.status': { label: 'Status', sample: 'Open' },
     'invoice.bankDetails': { label: 'Bank details', sample: 'Meezan Bank · 0123-4567890\nTitle: Demo Public School', multiline: true },
+    'invoice.bankLogo': { label: 'Bank logo', type: 'image' },
+    'invoice.bankName': { label: 'Bank name', sample: 'Meezan Bank' },
+    'invoice.bankAccount': { label: 'Account number or IBAN', sample: 'PK36 MEZN 0001 2345 6789' },
+    'invoice.bankTitle': { label: 'Account title', sample: 'Demo Public School' },
   },
   payment: {
     'payment.receiptNo': { label: 'Receipt number', sample: 'RC-2026-0911' }, 'payment.amount': { label: 'Amount (PKR)', sample: '18,500' },

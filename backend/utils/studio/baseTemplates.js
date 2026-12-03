@@ -167,24 +167,72 @@ function certificate(title, titleUr, body, extra = {}) {
   return { paper: paper('A4', 'landscape', 3, 12), sides: [{ key: 'front', background: 'theme.soft', layers }], ...extra };
 }
 
+// A challan, an invoice or a receipt.
+//
+// Redrawn so it looks like something a bank will accept and a parent can read at a glance: the school's mark and
+// the bank's mark both on it, the amount due in a box of its own rather than lost in a column of figures, and the
+// bank details laid out as labelled lines instead of one grey paragraph. A challan also prints a tear-off stub, the
+// way every Pakistani fee challan does, so the bank keeps one half and the family keeps the other.
 function bill(title, titleUr, receipt = false) {
   const L = mk();
+  const money = (y, label, value, opts = {}) => L.text(label, 112, y, 86, 7, `${label}: PKR ${value}`, { size: opts.size || 11, bold: !!opts.bold, align: 'right', ...(opts.color ? { color: opts.color } : {}) });
+
   const layers = [
     ...head(L, title, titleUr),
-    L.text('Student', 12, 47, 120, 6, 'Student: {{student.name}}', { size: 11, bold: true }),
-    L.text('Class', 12, 53, 120, 6, 'Class {{student.class}}  ·  Adm. No {{student.admissionNo}}', { size: 10 }),
-    L.text('Number', 135, 47, 63, 6, receipt ? 'Receipt: {{payment.receiptNo}}' : 'Invoice: {{invoice.number}}', { size: 10, bold: true, align: 'right' }),
-    L.text('Period', 135, 53, 63, 6, 'Period: {{invoice.period}}', { size: 10, align: 'right' }),
-    L.rect('Lines panel', 12, 64, 186, 70, 'theme.soft'),
-    L.text('Lines heading', 16, 66, 120, 6, 'Fee details', { size: 10, bold: true, textUr: 'فیس کی تفصیل' }),
-    L.text('Lines', 16, 73, 178, 56, '{{invoice.lines}}', { size: 11, valign: 'top', fit: 'wrap', lineHeight: 1.5 }),
-    L.text('Total', 100, 140, 98, 8, 'Total: PKR {{invoice.total}}', { size: 13, bold: true, align: 'right' }),
-    L.text('Paid', 100, 148, 98, 7, receipt ? 'Paid now: PKR {{payment.amount}}' : 'Paid so far: PKR {{invoice.paid}}', { size: 11, align: 'right' }),
-    L.text('Balance', 100, 155, 98, 7, 'Balance: PKR {{invoice.balance}}', { size: 11, align: 'right' }),
-    L.text('Due', 12, 140, 80, 7, receipt ? 'Paid on {{payment.date}}' : 'Due date: {{invoice.dueDate}}', { size: 11 }),
-    L.text('Status', 12, 148, 80, 7, 'Status: {{invoice.status}}', { size: 11 }),
-    L.text('Bank', 12, 172, 120, 20, '{{invoice.bankDetails}}', { size: 9, valign: 'top', fit: 'wrap' }),
-    L.barcode(12, 200, 80, 14), L.text('Challan code', 12, 215, 80, 4, 'Challan {{invoice.challanCode}}', { size: 8 }),
+
+    // who it is for
+    L.text('Student', 12, 47, 96, 6, '{{student.name}}', { size: 12, bold: true }),
+    L.text('Class', 12, 53, 96, 6, 'Class {{student.class}}  \u00b7  Adm. No {{student.admissionNo}}', { size: 9.5 }),
+    L.text('Father', 12, 58.5, 96, 5, 'Father: {{student.fatherName}}', { size: 9 }),
+
+    // what it is
+    L.text('Number', 112, 47, 86, 6, receipt ? 'Receipt {{payment.receiptNo}}' : 'Invoice {{invoice.number}}', { size: 11, bold: true, align: 'right' }),
+    L.text('Period', 112, 53, 86, 5, 'Period: {{invoice.period}}', { size: 9.5, align: 'right' }),
+    L.text('Due', 112, 58.5, 86, 5, receipt ? 'Paid on {{payment.date}}' : 'Due by {{invoice.dueDate}}', { size: 9.5, align: 'right' }),
+
+    // the fee lines
+    L.rect('Lines panel', 12, 66, 186, 68, 'theme.soft'),
+    L.rect('Lines head band', 12, 66, 186, 8, 'theme.accent'),
+    L.text('Lines heading', 16, 68, 120, 5, 'Fee details', { size: 9.5, bold: true, color: WHITE, textUr: '\u0641\u06cc\u0633 \u06a9\u06cc \u062a\u0641\u0635\u06cc\u0644' }),
+    L.text('Lines amount heading', 150, 68, 44, 5, 'Amount', { size: 9.5, bold: true, color: WHITE, align: 'right' }),
+    L.text('Lines', 16, 77, 178, 54, '{{invoice.lines}}', { size: 10.5, valign: 'top', fit: 'wrap', lineHeight: 1.6 }),
+
+    // what is owed, in a box of its own so nobody misreads it
+    L.rect('Amount box', 112, 138, 86, 26, 'theme.primary'),
+    L.text('Amount label', 116, 140.5, 78, 5, receipt ? 'PAID NOW' : 'AMOUNT DUE', { size: 8, bold: true, color: WHITE }),
+    L.text('Amount value', 116, 146, 78, 12, receipt ? 'PKR {{payment.amount}}' : 'PKR {{invoice.balance}}', { size: 20, bold: true, color: WHITE }),
+    L.text('Amount sub', 116, 158, 78, 4, receipt ? 'Received with thanks' : 'After the due date a late fee may apply', { size: 7, color: WHITE }),
+
+    L.text('Total', 12, 140, 96, 6, 'Total billed: PKR {{invoice.total}}', { size: 10.5 }),
+    L.text('Paid', 12, 146.5, 96, 6, receipt ? 'Invoice total: PKR {{invoice.total}}' : 'Paid so far: PKR {{invoice.paid}}', { size: 10.5 }),
+    L.text('Status', 12, 153, 96, 6, 'Status: {{invoice.status}}', { size: 10.5, bold: true }),
+
+    // where the money goes, with the bank's own mark beside it
+    L.line('Bank rule', 12, 170, 186, 'theme.accent', 0.4),
+    L.text('Bank heading', 12, 173, 120, 5, 'Where to pay', { size: 9, bold: true, color: 'theme.primary', textUr: '\u0631\u0642\u0645 \u06a9\u06c1\u0627\u06ba \u062c\u0645\u0639 \u06a9\u0631\u0627\u0626\u06cc\u06ba' }),
+    L.field('Bank logo', 12, 180, 20, 12, 'invoice.bankLogo', { fit: 'contain' }),
+    L.text('Bank name', 35, 180, 90, 6, '{{invoice.bankName}}', { size: 11, bold: true }),
+    L.text('Bank account', 35, 186, 90, 5, 'Account: {{invoice.bankAccount}}', { size: 9 }),
+    L.text('Bank title', 35, 191, 90, 5, 'Title: {{invoice.bankTitle}}', { size: 9 }),
+    L.text('Bank other', 12, 198, 120, 12, '{{invoice.bankDetails}}', { size: 7.5, valign: 'top', fit: 'wrap' }),
+
+    L.barcode(135, 180, 63, 14),
+    L.text('Challan code', 135, 195, 63, 4, 'Challan {{invoice.challanCode}}', { size: 7.5, align: 'right' }),
+
+    ...(receipt ? [] : [
+      // the bank's half, torn off along the dotted line
+      L.line('Tear line', 12, 222, 186, 'theme.ink', 0.25, { dash: 2 }),
+      L.text('Stub note', 12, 224, 186, 4, 'Bank copy \u2014 tear here', { size: 7, align: 'center' }),
+      L.field('Stub school logo', 12, 230, 12, 12, 'school.logo', { fit: 'contain' }),
+      L.text('Stub school', 27, 230, 100, 6, '{{school.name}}', { size: 10, bold: true }),
+      L.text('Stub student', 27, 236, 100, 5, '{{student.name}}  \u00b7  Class {{student.class}}  \u00b7  Adm {{student.admissionNo}}', { size: 8 }),
+      L.text('Stub invoice', 27, 241, 100, 5, 'Invoice {{invoice.number}}  \u00b7  Due {{invoice.dueDate}}', { size: 8 }),
+      L.field('Stub bank logo', 135, 230, 16, 10, 'invoice.bankLogo', { fit: 'contain' }),
+      L.text('Stub amount', 135, 241, 63, 8, 'PKR {{invoice.balance}}', { size: 14, bold: true, align: 'right' }),
+      L.text('Stub signature', 12, 254, 80, 5, 'Bank stamp and signature', { size: 7.5 }),
+      L.line('Stub sign rule', 12, 262, 80, 'theme.ink', 0.2),
+    ]),
+
     ...foot(L),
   ];
   return { paper: paper('A4', 'portrait', 3, 6), sides: [{ key: 'front', background: 'theme.paper', layers }] };
@@ -254,6 +302,7 @@ function buildBase() {
     ...Object.entries(CERTS).map(([kind, [t, tu, body]]) => ({ key: `certificate-${kind}`, name: t, family: 'certificate', kind, paper: 'A4', description: `${t}, A4 landscape.`, layout: certificate(t, tu, body) })),
     { key: 'fee-challan', name: 'Fee challan', family: 'challan', paper: 'A4', description: 'Fee lines, due date, bank details and barcode.', layout: bill('Fee Challan', 'فیس چالان') },
     { key: 'fee-invoice', name: 'Fee invoice', family: 'invoice', paper: 'A4', description: 'Itemised invoice with balance.', layout: bill('Fee Invoice', 'فیس انوائس') },
+    { key: 'fee-receipt-a4', name: 'Fee receipt (A4)', family: 'receipt', paper: 'A4', description: 'Full-page receipt with the school and bank marks, the amount received in a box, and a verification QR.', layout: bill('FEE RECEIPT', '\u0641\u06cc\u0633 \u06a9\u06cc \u0631\u0633\u06cc\u062f', true) },
     { key: 'fee-receipt-roll', name: 'Fee receipt (80 mm roll)', family: 'receipt', paper: 'Receipt', description: 'Black and white receipt for a thermal printer.', layout: receiptRoll() },
     { key: 'letterhead', name: 'Letterhead', family: 'letterhead', paper: 'A4', description: 'School letterhead with a body for short letters.', layout: letterhead(true) },
     { key: 'official-letter', name: 'Official letter', family: 'letter', paper: 'A4', description: 'Letter to a parent about one student.', layout: letterhead(true) },

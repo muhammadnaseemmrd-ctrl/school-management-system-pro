@@ -222,7 +222,9 @@ exports.updateSchool = async (req, res) => {
     if (req.body.logo && !/^(https?:\/\/|\/api\/files\/stored\/)/.test(req.body.logo)) return res.status(400).json({ message: 'Invalid logo' });
     if (req.body.paymentInfo) {
       const pi = {};
-      ['bankName', 'accountTitle', 'accountNumber', 'iban', 'jazzcash', 'easypaisa', 'instructions'].forEach((k) => { pi[k] = String(req.body.paymentInfo[k] || '').slice(0, 300); });
+      ['bankName', 'branch', 'accountTitle', 'accountNumber', 'iban', 'jazzcash', 'easypaisa', 'instructions'].forEach((k) => { pi[k] = String(req.body.paymentInfo[k] || '').slice(0, 300); });
+      // the bank's mark is a link to an uploaded image, so it gets the room a URL needs
+      pi.bankLogo = String(req.body.paymentInfo.bankLogo || '').slice(0, 2000);
       req.body.paymentInfo = pi;
     }
     const patch = {};

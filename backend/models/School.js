@@ -59,6 +59,8 @@ const schoolSchema = new mongoose.Schema(
     // Shown to parents/students on the fee screen so they know where to send money
     paymentInfo: {
       bankName: { type: String, default: '' },
+      bankLogo: { type: String, default: '' },   // shown beside the bank details on a challan or invoice
+      branch: { type: String, default: '' },
       accountTitle: { type: String, default: '' },
       accountNumber: { type: String, default: '' },
       iban: { type: String, default: '' },
