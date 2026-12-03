@@ -141,6 +141,7 @@ app.use('/api/timetable-ops', gate('timetable'), require('./routes/timetableOpsR
 app.use('/api/studio', require('./routes/studioRoutes'));
 app.use('/api/curriculum', require('./routes/curriculumRoutes'));
 app.use('/api/acting', require('./routes/actingRoutes'));
+app.use('/api/book-library', require('./routes/bookLibraryRoutes'));
 app.use('/api/assess', require('./routes/assessRoutes'));
 app.use('/api/omr', require('./routes/omrRoutes'));
 app.use('/api/early', require('./routes/earlyRoutes'));

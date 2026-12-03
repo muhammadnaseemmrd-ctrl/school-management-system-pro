@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import useScrollTop from '../../utils/useScrollTop';
-import {
+import { BookOpen,
   BarChart3, Building2, CheckCircle2, Copy, GraduationCap, KeyRound, Lock, Menu, PauseCircle, PlayCircle,
   Plus, Search, Trash2, Users, X, Wallet, UserCheck, CalendarClock, Layers, Pencil, Gift, Archive, Briefcase, Receipt, Scale, Inbox, 
 } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts';
 import apiClient from '../../utils/apiClient';
+import BookLibrarySetup from '../../components/superadmin/BookLibrarySetup';
 import BackupPanel from '../../components/BackupPanel';
 import { OperationsTab } from './Ops';
 import { SalesTab } from './Sales';
@@ -32,7 +33,7 @@ const Modal = ({ title, onClose, children, wide }) => (
   </div>
 );
 
-const TABS = [['overview', 'Platform Overview', BarChart3], ['schools', 'Schools (Tenants)', Building2], ['plans', 'Plans & Pricing', Layers], ['offers', 'Offers', Gift], ['agents', 'Agents', Briefcase], ['payments', 'Payments', Receipt], ['commissions', 'Commissions', Wallet], ['ledger', 'Ledger & activity', Scale], ['ops', 'Backups & recovery', Archive], ['sales', 'Sales & support', Inbox], ['organizations', 'Organizations', Building2], ['security', 'Account Security', Lock]];
+const TABS = [['overview', 'Platform Overview', BarChart3], ['schools', 'Schools (Tenants)', Building2], ['plans', 'Plans & Pricing', Layers], ['offers', 'Offers', Gift], ['agents', 'Agents', Briefcase], ['payments', 'Payments', Receipt], ['commissions', 'Commissions', Wallet], ['ledger', 'Ledger & activity', Scale], ['ops', 'Backups & recovery', Archive], ['sales', 'Sales & support', Inbox], ['organizations', 'Organizations', Building2], ['bookLibrary', 'Book library', BookOpen], ['security', 'Account Security', Lock]];
 
 const emptyForm = { name: '', code: '', email: '', phone: '', city: '', adminName: '', adminEmail: '', adminPassword: '', plan: 'free', subscriptionExpiresAt: '', timezone: 'Asia/Karachi' };
 
@@ -220,6 +221,7 @@ const SuperAdminDashboard = () => {
           </div>
 
           {/* OVERVIEW */}
+          {tab === 'bookLibrary' && <BookLibrarySetup />}
           {tab === 'overview' && (
             <div className="space-y-6">
               {opsAlerts.length > 0 && (

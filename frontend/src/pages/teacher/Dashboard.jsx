@@ -4,6 +4,7 @@ import SidebarNav from '../../components/SidebarNav';
 import GuideCenter from '../../components/guide/GuideCenter';
 import TermPapers from '../../components/curriculum/TermPapers';
 import PendingChanges from '../../components/acting/PendingChanges';
+import BookShelf from '../../components/library/BookShelf';
 import { Inbox, Compass, 
   AlertCircle, BookOpen, CheckCircle, ClipboardList, ScanLine, GraduationCap, LayoutGrid, 
   Users, Wand2, Search, Mail, Phone, Calendar, MapPin, Lock, Unlock, Clock,
@@ -537,6 +538,7 @@ const TeacherDashboard = () => {
       { id: 'assessments', label: 'Quizzes & exams', icon: ClipboardList },
       { id: 'termPapers', label: 'Term papers', icon: Sparkles },
       { id: 'pendingChanges', label: 'Changes to approve', icon: Inbox },
+      { id: 'bookShelf', label: 'Book library', icon: Library },
       { id: 'omr', label: 'Paper exams (OMR)', icon: ScanLine },
       ...(hasRegistrar ? [{ id: 'registrar', label: 'Courses & advising', icon: GraduationCap }] : []),
       ...(hasTraining ? [{ id: 'training', label: 'Training courses', icon: BookOpenCheck }] : []),
@@ -720,6 +722,7 @@ const TeacherDashboard = () => {
             {activeTab === 'guide' && <GuideCenter role="teacher" />}
             {activeTab === 'termPapers' && <TermPapers />}
             {activeTab === 'pendingChanges' && <PendingChanges />}
+            {activeTab === 'bookShelf' && <BookShelf />}
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 <LearningTools />
