@@ -4,7 +4,7 @@
 // a question can only carry a free-text topic and no paper can be held to what was actually taught.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Plus, Trash2, X } from 'lucide-react';
+import { BookOpen, ClipboardPaste, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import apiClient from '../../utils/apiClient';
 import { Card, EmptyState, Field, Modal, Pill, TableSkeleton, btnGhost, btnPrimary, errMsg, inputCls } from '../ui';
@@ -19,6 +19,9 @@ export default function Books() {
   const [form, setForm] = useState(blank);
   const [chapters, setChapters] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [paste, setPaste] = useState(null);      // the contents page a person pasted, before it is read
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState(null);
 
   const levels = useMemo(() => [...new Set((meta.classes || []).map((c) => c.standard))], [meta.classes]);
 
@@ -31,20 +34,35 @@ export default function Books() {
   };
   useEffect(() => { load(); }, []);
 
-  const startNew = () => { setForm(blank); setChapters([{ no: 1, title: '' }]); setOpen('new'); };
+  const startNew = () => { setForm(blank); setChapters([{ no: 1, title: '' }]); setReadNote(null); setPaste(null); setOpen('new'); };
   const startEdit = async (id) => {
     try {
       const { data } = await apiClient.get(`/curriculum/books/${id}`);
       const b = data.book;
       setForm({ series: b.series, edition: b.edition, publisher: b.publisher, subjectId: String(b.subjectId || ''), standard: b.standard, language: b.language });
       setChapters((b.chapters || []).map((c) => ({ no: c.no, title: c.title, titleUr: c.titleUr || '', weight: c.weight || 0 })));
-      setOpen(id);
+      setReadNote(null); setPaste(null); setOpen(id);
     } catch (e) { toast.error(errMsg(e, 'That book could not be opened')); }
   };
 
   const setChapter = (i, patch) => setChapters((rows) => rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
   const addChapter = () => setChapters((rows) => [...rows, { no: (rows[rows.length - 1]?.no || 0) + 1, title: '' }]);
   const dropChapter = (i) => setChapters((rows) => rows.filter((_, n) => n !== i));
+
+  // Read a pasted contents page into the chapter rows. Nothing is saved until the person presses Save, so a
+  // misread line costs them a glance rather than a wrong paper.
+  const readContents = async () => {
+    setReading(true);
+    try {
+      const { data } = await apiClient.post('/curriculum/books/read-contents', { text: paste });
+      if (!data.chapters.length) { toast.error('No numbered chapters were found in that'); setReadNote(data); return; }
+      setChapters(data.chapters.map((c) => ({ no: c.no, title: c.title, titleUr: '', weight: 0 })));
+      setReadNote(data);
+      setPaste(null);
+      toast.success(`${data.chapters.length} chapter${data.chapters.length === 1 ? '' : 's'} read`);
+    } catch (e) { toast.error(errMsg(e, 'That could not be read')); }
+    finally { setReading(false); }
+  };
 
   const save = async () => {
     setSaving(true);
@@ -158,10 +176,52 @@ export default function Books() {
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-black text-[#1b2837]">Chapters</h3>
-                <button type="button" onClick={addChapter} className="text-xs font-bold text-[#2a5cac] hover:underline">Add a chapter</button>
+                <span className="flex gap-3">
+                  <button type="button" onClick={() => setPaste(paste === null ? '' : null)} className="inline-flex items-center gap-1 text-xs font-bold text-[#2a5cac] hover:underline">
+                    <ClipboardPaste className="h-3.5 w-3.5" /> Paste the contents page
+                  </button>
+                  <button type="button" onClick={addChapter} className="text-xs font-bold text-[#2a5cac] hover:underline">Add a chapter</button>
+                </span>
               </div>
+
+              {paste !== null && (
+                <div className="mb-3 rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] p-3">
+                  <Field
+                    label="The book's contents page"
+                    hint="Copy it from the publisher's PDF, or type it from the back of the book. One chapter a line, with its number — for example “1 Factors and Multiples 1”."
+                  >
+                    <textarea
+                      className={inputCls}
+                      rows={7}
+                      value={paste}
+                      onChange={(e) => setPaste(e.target.value)}
+                      placeholder={'1   Factors and Multiples   1\n2   Integers   20\n3   Ratio, Rate and Percentages   51'}
+                    />
+                  </Field>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={readContents} disabled={reading || !String(paste).trim()} className={btnPrimary}>
+                      {reading ? 'Reading…' : 'Read the chapters'}
+                    </button>
+                    <button type="button" onClick={() => setPaste(null)} className={btnGhost}>Cancel</button>
+                    <span className="text-[11px] text-[#5b6b7b]">This replaces the chapters below. Nothing is saved until you press Save.</span>
+                  </div>
+                </div>
+              )}
+
+              {readNote && (
+                <div className="mb-3 rounded-xl border border-[#e3d4ac] bg-[#fffbeb] p-3">
+                  <p className="text-sm text-[#7c5e10]">{readNote.reminder}</p>
+                  {readNote.note && <p className="mt-1 text-sm text-[#7c5e10]">{readNote.note}</p>}
+                  {!!(readNote.unread || []).length && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-xs font-bold text-[#7c5e10]">Lines that were left out</summary>
+                      <ul className="mt-1 space-y-0.5">{readNote.unread.map((u, i) => <li key={i} className="font-mono text-[11px] text-[#7c5e10]">{u}</li>)}</ul>
+                    </details>
+                  )}
+                </div>
+              )}
               <ul className="space-y-2">
                 {chapters.map((c, i) => (
                   <li key={i} className="flex items-start gap-2">

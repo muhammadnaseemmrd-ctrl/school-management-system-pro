@@ -14,6 +14,7 @@ const Subject = require('../models/Subject');
 const { audit } = require('../utils/audit');
 const S = require('../utils/assess/service');
 const P = require('../utils/curriculum/paper');
+const Contents = require('../utils/curriculum/contents');
 
 const { oid, sid, who, bad, wrap } = S;
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -156,6 +157,25 @@ exports.removeBook = wrap('removeBook', async (req, res) => {
   await Textbook.deleteOne({ _id: b._id, schoolId });
   await audit(req, { action: 'curriculum.book.delete', entityType: 'Textbook', entityId: b._id, schoolId });
   res.json({ ok: true });
+});
+
+/* ───────────────────────── reading a contents page ───────────────────────── */
+
+// A school should not type forty chapter titles by hand. Copy the book's contents page — from the publisher's PDF,
+// the back of a printed book, anywhere — and this works out the numbered chapters. Nothing is saved here: the
+// chapters come back for the person to look at, change and then save with the book.
+exports.readContents = wrap('readContents', async (req, res) => {
+  const text = String(req.body?.text || '');
+  if (text.trim().length < 5) return bad(res, 400, 'Paste the contents page first.');
+  if (text.length > 40000) return bad(res, 413, 'That is longer than a contents page. Paste just the contents, not the whole book.');
+  const out = Contents.parseContents(text);
+  res.json({
+    chapters: out.chapters.map((c) => ({ no: c.no, title: c.title, page: c.page, titleUr: '', topics: [], weight: 0 })),
+    unread: out.unread,
+    gaps: out.gaps,
+    note: out.note,
+    reminder: 'Check these against the book before saving. A chapter number that is wrong here will be wrong on every paper built from it.',
+  });
 });
 
 /* ───────────────────────── what the class has actually been taught ───────────────────────── */

@@ -32,6 +32,62 @@ module.exports = async ({ call, expect, log, tokens }) => {
   await expect('a book with no chapters cannot go into use', call('POST', `/curriculum/books/${empty._id}/activate`, A), [422]);
   await expect('and can be deleted while nothing uses it', call('DELETE', `/curriculum/books/${empty._id}`, A));
 
+  /* ── reading a book's contents page, so nobody types forty chapter titles ── */
+  const afaq = [
+    'Contents',
+    'Unit No.   Unit Name   Page No.',
+    '1   Factors and Multiples   1',
+    '2   Integers   20',
+    '3   Ratio, Rate and Percentages   51',
+    '4   Sets   70',
+    '5   Patterns and Algebra   84',
+    '6   Linear Expressions and Equations   102',
+    '7   Surface Area and Volume   115',
+    '8   Lines, Angles and Symmetry   141',
+    '9   Geometrical Constructions   162',
+    '10   Data Management and Probability   176',
+    '    Answer Key   205',
+    '    Glossary   212',
+    '    Index   215',
+  ].join('\n');
+  const read = (await expect('a real contents page is read into chapters', call('POST', '/curriculum/books/read-contents', A, { text: afaq }))).data;
+  log(read.chapters.length === 10, `all ten units were found (${read.chapters.length})`);
+  log(read.chapters[0].no === 1 && read.chapters[0].title === 'Factors and Multiples', 'the first one reads correctly');
+  log(read.chapters[9].no === 10 && read.chapters[9].title === 'Data Management and Probability', 'and so does the tenth');
+  log(read.chapters.every((c) => c.page > 0), 'each one keeps its page number');
+  log(!read.chapters.some((c) => /answer key|glossary|index/i.test(c.title)), 'the answer key, glossary and index are not treated as chapters');
+  log(!read.unread.length && !read.note, 'nothing was left unread, so nothing is reported');
+  log(/wrong here will be wrong on every paper/i.test(read.reminder || ''), 'and it reminds the reader to check before saving');
+
+  const other = (await expect('other ways of printing a contents page', call('POST', '/curriculum/books/read-contents', A, {
+    text: 'Unit 1: Integers\nChapter 2 — Plants ......... 21\n3. Light and Sound\n4)\tForces\t48',
+  }))).data;
+  log(other.chapters.length === 4, 'unit labels, dot leaders, full stops and tabs are all understood');
+  log(other.chapters[1].title === 'Plants' && other.chapters[1].page === 21, 'dot leaders do not end up in the title');
+
+  const urdu = (await expect('a contents page in Urdu numerals', call('POST', '/curriculum/books/read-contents', A, { text: '۱  ہمارا وطن   ۵\n۲  قائد اعظم   ۱۸' }))).data;
+  log(urdu.chapters.length === 2 && urdu.chapters[0].no === 1, 'Urdu numerals are read as chapter numbers');
+  log(urdu.chapters[0].title === 'ہمارا وطن', 'and the Urdu title is kept as it was');
+
+  const keeps = (await expect('a title that ends in a number', call('POST', '/curriculum/books/read-contents', A, { text: '1 Numbers up to 100\n2 Shapes   14' }))).data;
+  log(keeps.chapters[0].title === 'Numbers up to 100', 'a number inside the title is not mistaken for a page number');
+  log(keeps.chapters[1].title === 'Shapes' && keeps.chapters[1].page === 14, 'but a page number in its own column still is one');
+
+  const messy = (await expect('a contents page with a gap in it', call('POST', '/curriculum/books/read-contents', A, { text: '1 Alpha   4\n3 Gamma   20\nprinted in Lahore' }))).data;
+  log(/chapter 2/i.test(messy.note || ''), 'a missing chapter number is pointed out');
+  log((messy.unread || []).includes('printed in Lahore'), 'and a line it could not read is shown rather than guessed at');
+
+  await expect('an empty contents page', call('POST', '/curriculum/books/read-contents', A, { text: '  ' }), [400]);
+  await expect('a whole book pasted in by mistake', call('POST', '/curriculum/books/read-contents', A, { text: 'x'.repeat(40001) }), [413]);
+  await expect('a teacher cannot read a contents page into a book', call('POST', '/curriculum/books/read-contents', T, { text: afaq }), [403]);
+
+  // what was read can be saved straight onto a book
+  const fromContents = (await expect('a book is recorded from the chapters that were read', call('POST', '/curriculum/books', A, {
+    series: `Afaq Sun Series ${stamp}`, edition: '2026', publisher: 'Afaq', subjectId: subject._id, standard: String(cls.standard),
+    chapters: read.chapters.map((c) => ({ no: c.no, title: c.title })),
+  }), [201])).data.book;
+  log(fromContents.chapterCount === 10, 'with all ten chapters on it');
+
   /* ── questions tagged to chapters ── */
   const mk = async (chapterNo, kind, n) => {
     const out = [];

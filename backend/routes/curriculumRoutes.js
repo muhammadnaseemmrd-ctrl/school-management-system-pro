@@ -13,6 +13,7 @@ router.get('/meta', staff, C.meta);
 
 // books and their chapters: an administrator records them, every teacher reads them
 router.get('/books', staff, C.books);
+router.post('/books/read-contents', admin, C.readContents);
 router.post('/books', admin, C.createBook);
 router.get('/books/:id', staff, C.book);
 router.put('/books/:id', admin, C.updateBook);
