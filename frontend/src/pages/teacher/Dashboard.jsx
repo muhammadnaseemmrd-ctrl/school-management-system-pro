@@ -5,7 +5,8 @@ import GuideCenter from '../../components/guide/GuideCenter';
 import TermPapers from '../../components/curriculum/TermPapers';
 import PendingChanges from '../../components/acting/PendingChanges';
 import BookShelf from '../../components/library/BookShelf';
-import { Inbox, Compass, 
+import Inclusion from '../../components/inclusion/Inclusion';
+import { Accessibility, Inbox, Compass, 
   AlertCircle, BookOpen, CheckCircle, ClipboardList, ScanLine, GraduationCap, LayoutGrid, 
   Users, Wand2, Search, Mail, Phone, Calendar, MapPin, Lock, Unlock, Clock,
   User, FileText, Send, Image, History, ShieldAlert, DollarSign, Award, X, Bell, BookOpenCheck, Menu, Trash2, Plus, HeartPulse, Library, Wrench, BusFront, Landmark, BarChart3, Sparkles, HeartHandshake, ShieldCheck as SecurityIcon } from 'lucide-react';
@@ -539,6 +540,7 @@ const TeacherDashboard = () => {
       { id: 'termPapers', label: 'Term papers', icon: Sparkles },
       { id: 'pendingChanges', label: 'Changes to approve', icon: Inbox },
       { id: 'bookShelf', label: 'Book library', icon: Library },
+      { id: 'inclusion', label: 'Support for special needs', icon: Accessibility },
       { id: 'omr', label: 'Paper exams (OMR)', icon: ScanLine },
       ...(hasRegistrar ? [{ id: 'registrar', label: 'Courses & advising', icon: GraduationCap }] : []),
       ...(hasTraining ? [{ id: 'training', label: 'Training courses', icon: BookOpenCheck }] : []),
@@ -723,6 +725,7 @@ const TeacherDashboard = () => {
             {activeTab === 'termPapers' && <TermPapers />}
             {activeTab === 'pendingChanges' && <PendingChanges />}
             {activeTab === 'bookShelf' && <BookShelf />}
+            {activeTab === 'inclusion' && <Inclusion role="teacher" />}
             {activeTab === 'overview' && (
               <div className="space-y-6">
                 <LearningTools />

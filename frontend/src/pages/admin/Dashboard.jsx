@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import useScrollTop from '../../utils/useScrollTop';
-import { Inbox, 
+import { Accessibility, Inbox, 
   ArrowRight, BarChart3, Bell, BookOpen, GraduationCap, Users, Search, 
   Mail, Phone, Calendar, Shield, DollarSign, Award, MapPin, Plus, 
   Plug,
@@ -29,6 +29,7 @@ import GuideCenter from '../../components/guide/GuideCenter';
 import Books from '../../components/curriculum/Books';
 import PendingChanges from '../../components/acting/PendingChanges';
 import BookShelf from '../../components/library/BookShelf';
+import Inclusion from '../../components/inclusion/Inclusion';
 import TermPapers from '../../components/curriculum/TermPapers';
 import ImportPanel from '../../components/dataio/ImportPanel';
 import RegistrarAdmin from '../../components/registrar/RegistrarAdmin';
@@ -66,7 +67,7 @@ const AdminDashboard = () => {
   const [pendingProofs, setPendingProofs] = useState(0);
   const getTabFromHash = () => {
     const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['bookShelf', 'pendingChanges', 'termPapers', 'books', 'guide', 'staffAttendance', 'branches', 'dataCentre', 'assistant', 'advancement', 'securityDevices', 'overview', 'teachers', 'students', 'classes', 'subjects', 'exams', 'notices', 'grievances', 'fees', 'teacherAssignments', 'timetable', 'parents', 'attendance', 'feesCenter', 'access', 'admissions', 'finance', 'staff', 'attendanceDesk', 'safetyDesk', 'earlyYears', 'familyDesk', 'careDesk', 'timetablePlan', 'syncDesk', 'studio', 'assessments', 'omr', 'brand', 'saasSupport', 'migration', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'group', 'integrations', 'setup'];
+    const validTabs = ['inclusion', 'bookShelf', 'pendingChanges', 'termPapers', 'books', 'guide', 'staffAttendance', 'branches', 'dataCentre', 'assistant', 'advancement', 'securityDevices', 'overview', 'teachers', 'students', 'classes', 'subjects', 'exams', 'notices', 'grievances', 'fees', 'teacherAssignments', 'timetable', 'parents', 'attendance', 'feesCenter', 'access', 'admissions', 'finance', 'staff', 'attendanceDesk', 'safetyDesk', 'earlyYears', 'familyDesk', 'careDesk', 'timetablePlan', 'syncDesk', 'studio', 'assessments', 'omr', 'brand', 'saasSupport', 'migration', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'group', 'integrations', 'setup'];
     if (hash && validTabs.includes(hash)) {
       return hash;
     }
@@ -1567,6 +1568,7 @@ const AdminDashboard = () => {
       { id: 'termPapers', label: 'Term papers', icon: Sparkles },
       { id: 'books', label: 'Books and chapters', icon: BookOpen },
       { id: 'bookShelf', label: 'Book library', icon: Library },
+      { id: 'inclusion', label: 'Support for special needs', icon: Accessibility },
       { id: 'assessments', label: 'Quizzes & exams', icon: ClipboardList },
       { id: 'omr', label: 'Paper exams (OMR)', icon: ScanLine },
       { id: 'training', label: 'Training', icon: BookOpenCheck },
@@ -1733,6 +1735,7 @@ const AdminDashboard = () => {
             {activeTab === 'books' && <Books />}
             {activeTab === 'pendingChanges' && <PendingChanges />}
             {activeTab === 'bookShelf' && <BookShelf />}
+            {activeTab === 'inclusion' && <Inclusion role="admin" />}
             {activeTab === 'branches' && <Campuses />}
             {activeTab === 'dataCentre' && <DataCentre />}
             {activeTab === 'migration' && <Migration />}
