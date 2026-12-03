@@ -1,11 +1,13 @@
 const jwt = require('jsonwebtoken');
 
 // Generate Access Token
-const generateAccessToken = (userId, schoolId, role) => {
+// `extra` carries claims some sessions need, such as actingAs when a director is using somebody else's account.
+// Everything else passes three arguments as before.
+const generateAccessToken = (userId, schoolId, role, extra = null) => {
   return jwt.sign(
-    { userId, schoolId, role },
+    { userId, schoolId, role, ...(extra && typeof extra === 'object' ? extra : {}) },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRE || '7d' }
+    { expiresIn: extra?.actingAs ? '2h' : (process.env.JWT_EXPIRE || '7d') }   // a spell in someone's account is short
   );
 };
 

@@ -70,6 +70,13 @@ const authenticate = async (req, res, next) => {
     if (!ok) return res.status(403).json({ message: 'Access denied', code: 'OUT_OF_SCOPE' });
   }
 
+  // A director using somebody else's account. Care and safeguarding stay shut, and anything they change is held
+  // for the account's owner to approve rather than written now. The rules live in utils/acting/guard.
+  if (decoded.actingAs && decoded.actingAs.sessionId) {
+    const outcome = await require('../utils/acting/session').applyRules(req, res);
+    if (outcome.handled) return;          // blocked, refused, or held for approval — already answered
+  }
+
   if (decoded.role !== 'superadmin' && decoded.role !== 'agent' && decoded.role !== 'director' && decoded.schoolId) {
     try {
       const block = await getSchoolBlock(decoded.schoolId);

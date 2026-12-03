@@ -1,4 +1,5 @@
 const express = require('express');
+const A = require('../controllers/actingController');
 const router = express.Router();
 const c = require('../controllers/directorController');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -17,6 +18,12 @@ router.get('/overview', c.overview);
 router.post('/schools', c.mayCreate, c.createSchool);
 // money across the group: totals and expenses, never a named child's fee record
 router.get('/finance', c.finance);
+
+// Using a school account, with everything changed held for that person to approve (and care kept shut throughout).
+router.get('/schools/:schoolId/people', A.whoCanBeUsed);
+router.post('/act-as', A.start);
+router.get('/act-as/sessions', A.mySessions);
+router.post('/act-as/:id/stop', A.stop);
 router.get('/schools/:id/finance', c.schoolFinance);
 router.get('/schools/:id', c.getSchool);
 router.patch('/schools/:id', c.updateSchool);

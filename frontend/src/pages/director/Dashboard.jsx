@@ -14,6 +14,7 @@ import apiClient from '../../utils/apiClient';
 import { Card, Modal, Stat, btnGhost, btnPrimary, btnDanger, errMsg, inputCls, fmtDate } from '../../components/ui';
 import GroupFinance from '../../components/director/GroupFinance';
 import GuideCenter from '../../components/guide/GuideCenter';
+import UseAccount, { MySessions } from '../../components/director/UseAccount';
 
 const Field = ({ label, hint, children }) => (
   <label className="block">
@@ -52,6 +53,7 @@ const Credentials = ({ title, items, onClose }) => (
 
 /* ── one school ── */
 function SchoolView({ id, onBack, onChanged, canAppoint }) {
+  const [useAcct, setUseAcct] = useState(false);
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
   const [add, setAdd] = useState(null);
@@ -105,12 +107,18 @@ function SchoolView({ id, onBack, onChanged, canAppoint }) {
             <p className="mt-1 text-sm text-[#5b6b7b]">{s.institutionLabel || 'School'} · code <b className="font-mono">{s.code}</b> · {s.email} · {s.phone}{s.city ? ` · ${s.city}` : ''}</p>
             {!s.isActive && <p className="mt-2 inline-block rounded-full bg-[#fff1f2] px-3 py-1 text-xs font-bold text-[#9f1239]">Closed — nobody here can sign in</p>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {s.isActive && <button type="button" className={btnGhost} onClick={() => setUseAcct((v) => !v)}>{useAcct ? 'Not now' : 'Use an account here'}</button>}
             {s.isActive
               ? <button type="button" className={btnDanger} onClick={() => setClose({ reason: '' })}>Close this school</button>
               : <button type="button" className={btnPrimary} onClick={() => setOpen(true)}>Open it again</button>}
           </div>
         </div>
+        {useAcct && (
+          <div className="mt-4 border-t border-[#f0eeea] pt-4">
+            <UseAccount schoolId={id} schoolName={s.name} onClose={() => setUseAcct(false)} />
+          </div>
+        )}
         <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="Children" value={s.counts.students} />
           <Stat label="Teachers" value={s.counts.teachers} />
@@ -242,7 +250,7 @@ export default function DirectorDashboard() {
       </div>
 
       <nav className="mb-4 flex flex-wrap gap-2" aria-label="Group office sections">
-        {[{ id: 'schools', label: 'Schools' }, { id: 'finance', label: 'Money' }, { id: 'guide', label: 'How it works' }].map((x) => (
+        {[{ id: 'schools', label: 'Schools' }, { id: 'finance', label: 'Money' }, { id: 'sessions', label: 'Accounts used' }, { id: 'guide', label: 'How it works' }].map((x) => (
           <button
             key={x.id}
             type="button"
@@ -256,7 +264,7 @@ export default function DirectorDashboard() {
       </nav>
 
       <main className="space-y-5">
-        {tab === 'guide' ? <GuideCenter role="director" /> : tab === 'finance' ? <GroupFinance /> : !d ? (
+        {tab === 'guide' ? <GuideCenter role="director" /> : tab === 'sessions' ? <MySessions /> : tab === 'finance' ? <GroupFinance /> : !d ? (
           <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#2a5cac]" /></div>
         ) : open ? (
           <SchoolView id={open} onBack={() => { setOpen(null); load(); }} onChanged={load} canAppoint={d.director.canAppointAdmins} />
