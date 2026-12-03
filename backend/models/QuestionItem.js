@@ -20,7 +20,10 @@ const schema = new mongoose.Schema({
   explanation: { type: String, default: '' },
   rubricId: { type: mongoose.Schema.Types.ObjectId },
   subjectId: { type: mongoose.Schema.Types.ObjectId }, standard: { type: String, default: '' },
-  topic: { type: String, default: '' }, bloom: { type: String, enum: ['', 'Remember', 'Understand', 'Apply', 'Analyse', 'Evaluate', 'Create'], default: '' },
+  topic: { type: String, default: '' },
+  textbookId: { type: mongoose.Schema.Types.ObjectId, default: null },   // which book this question belongs to
+  chapterNo: { type: Number, default: null },                            // and which chapter of it (so a paper can keep to what was taught)
+ bloom: { type: String, enum: ['', 'Remember', 'Understand', 'Apply', 'Analyse', 'Evaluate', 'Create'], default: '' },
   competency: { type: String, default: '' }, difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'], default: 'Medium' }, tags: [String],
   authorId: { type: mongoose.Schema.Types.ObjectId }, authorRole: String, authorName: String,
   license: { kind: { type: String, enum: ['original', 'adapted', 'licensed', 'open'], default: 'original' }, source: { type: String, default: '' }, holder: { type: String, default: '' } },

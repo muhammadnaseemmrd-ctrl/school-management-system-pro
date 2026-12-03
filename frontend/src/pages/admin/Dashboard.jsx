@@ -26,6 +26,8 @@ import Campuses from '../../components/access/Campuses';
 import useInstitution from '../../utils/useInstitution';
 import PersonDocuments from '../../components/studio/PersonDocuments';
 import GuideCenter from '../../components/guide/GuideCenter';
+import Books from '../../components/curriculum/Books';
+import TermPapers from '../../components/curriculum/TermPapers';
 import ImportPanel from '../../components/dataio/ImportPanel';
 import RegistrarAdmin from '../../components/registrar/RegistrarAdmin';
 import TrainingAdmin from '../../components/training/TrainingAdmin';
@@ -62,7 +64,7 @@ const AdminDashboard = () => {
   const [pendingProofs, setPendingProofs] = useState(0);
   const getTabFromHash = () => {
     const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['guide', 'staffAttendance', 'branches', 'dataCentre', 'assistant', 'advancement', 'securityDevices', 'overview', 'teachers', 'students', 'classes', 'subjects', 'exams', 'notices', 'grievances', 'fees', 'teacherAssignments', 'timetable', 'parents', 'attendance', 'feesCenter', 'access', 'admissions', 'finance', 'staff', 'attendanceDesk', 'safetyDesk', 'earlyYears', 'familyDesk', 'careDesk', 'timetablePlan', 'syncDesk', 'studio', 'assessments', 'omr', 'brand', 'saasSupport', 'migration', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'group', 'integrations', 'setup'];
+    const validTabs = ['termPapers', 'books', 'guide', 'staffAttendance', 'branches', 'dataCentre', 'assistant', 'advancement', 'securityDevices', 'overview', 'teachers', 'students', 'classes', 'subjects', 'exams', 'notices', 'grievances', 'fees', 'teacherAssignments', 'timetable', 'parents', 'attendance', 'feesCenter', 'access', 'admissions', 'finance', 'staff', 'attendanceDesk', 'safetyDesk', 'earlyYears', 'familyDesk', 'careDesk', 'timetablePlan', 'syncDesk', 'studio', 'assessments', 'omr', 'brand', 'saasSupport', 'migration', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'group', 'integrations', 'setup'];
     if (hash && validTabs.includes(hash)) {
       return hash;
     }
@@ -1560,6 +1562,8 @@ const AdminDashboard = () => {
       { id: 'timetable', label: 'Timetable', icon: Calendar },
       { id: 'timetablePlan', label: 'Timetable planning', icon: Calendar },
       { id: 'exams', label: 'Exams', icon: ClipboardList },
+      { id: 'termPapers', label: 'Term papers', icon: Sparkles },
+      { id: 'books', label: 'Books and chapters', icon: BookOpen },
       { id: 'assessments', label: 'Quizzes & exams', icon: ClipboardList },
       { id: 'omr', label: 'Paper exams (OMR)', icon: ScanLine },
       { id: 'training', label: 'Training', icon: BookOpenCheck },
@@ -1721,6 +1725,8 @@ const AdminDashboard = () => {
             {activeTab === 'brand' && <ThemeStudio />}
             {activeTab === 'saasSupport' && <HelpDesk />}
             {activeTab === 'guide' && <GuideCenter role="admin" />}
+            {activeTab === 'termPapers' && <TermPapers />}
+            {activeTab === 'books' && <Books />}
             {activeTab === 'branches' && <Campuses />}
             {activeTab === 'dataCentre' && <DataCentre />}
             {activeTab === 'migration' && <Migration />}

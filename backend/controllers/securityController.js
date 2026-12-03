@@ -11,6 +11,7 @@ const AttendanceEvidence = require('../models/AttendanceEvidence');
 const Student = require('../models/Student');
 const Parent = require('../models/Parent');
 const Consent = require('../utils/consent');
+const CARE = require('../utils/care/service');
 const K = require('../utils/security/service');
 
 const { S, Fail, oid, sid, txt, KINDS, LIMITS } = K;
@@ -150,7 +151,34 @@ exports.ingest = wrap('ingest', async (req, res) => {
       if (await DeviceEvent.findOne({ schoolId: d.schoolId, deviceId: d._id, studentId, at: { $gte: new Date(at.getTime() - 60000), $lte: new Date(at.getTime() + 60000) } })) flags.push('suspect-duplicate');
       if (confidence !== null && confidence < p.lowConfidence) { state = 'held'; flags.push('low-confidence'); } else state = 'used';
     }
+    // A camera that watches for an accident. The program on the school's own machine has already decided locally;
+    // what arrives here is one sentence about what it thinks it saw. It is never acted on by itself: the alert waits
+    // for a person, and the clip it refers to never left the school.
+    if (kind === 'fall' || kind === 'crowd') {
+      const conf = Number(e.confidence);
+      if (!(conf >= 0 && conf <= 1)) { rej('bad_confidence'); continue; }
+      confidence = conf;
+      if (e.localRef) meta.localRef = txt(e.localRef, 120);
+      if (e.severity) meta.severity = ['low', 'medium', 'high'].includes(String(e.severity)) ? String(e.severity) : 'medium';
+      state = 'held';                       // always a person's decision, never the machine's
+      if (conf < p.lowConfidence) flags.push('low-confidence');
+    }
+
     const ev = await DeviceEvent.create({ schoolId: d.schoolId, deviceId: d._id, pilotId: p._id, kind, at, studentId, direction: e.direction === 'out' ? 'out' : e.direction === 'in' ? 'in' : '', confidence, meta, flags, state, eventKey: key, expiresAt: new Date(at.getTime() + p.retentionDays * 86400000) });
+
+    // tell the people who can do something about it: whoever runs the school, and whoever runs the sick bay
+    if (kind === 'fall' || kind === 'crowd') {
+      const where = d.location || d.name || 'a camera';
+      const sure = confidence >= p.lowConfidence ? 'It looks fairly sure.' : 'It is not sure, so it may be nothing.';
+      const [office, sickbay] = await Promise.all([leads(d.schoolId), CARE.holders(d.schoolId, 'care.health.manage')]);
+      const to = [...office, ...sickbay].reduce((m, r) => m.set(String(r.id), r), new Map());
+      await tell(
+        d.schoolId, [...to.values()],
+        kind === 'fall' ? `Somebody may have fallen at ${where}` : `An unusual crowd at ${where}`,
+        `${sure} Please look, then close the alert in Security devices. The clip is on the school's own machine${meta.localRef ? ` as ${meta.localRef}` : ''}.`,
+        '#/securityDevices', `camera-alert:${ev._id}`,
+      );
+    }
     // a scan is extra evidence that a child arrived. It never marks the child absent, and never marks a lesson.
     if (state === 'used') { const a = await AttendanceEvidence.create({ schoolId: d.schoolId, kind: 'badge', studentId, deviceId: null, direction: ev.direction || 'in', occurredAt: at, status: 'Info', flags: ['security-pilot', ...flags], badgeId: '' }); await DeviceEvent.updateOne({ _id: ev._id }, { $set: { evidenceId: a._id } }); }
     if (state === 'held') out.held++; else out.accepted++;
@@ -286,9 +314,11 @@ exports.decideAppeal = wrap('decideAppeal', async (req, res) => {
 
 /* ───────────────────────── overview and sweep ───────────────────────── */
 exports.overview = wrap('overview', async (req, res) => {
-  const schoolId = sid(req); const [pilots, devices, held, incidents, exps, appeals] = await Promise.all([SecurityPilot.find({ schoolId }).select('status reviewOn'), DeviceIntegration.find({ schoolId, status: 'Active' }).select('lastSeenAt'), DeviceEvent.countDocuments({ schoolId, state: 'held' }), IncidentEvidence.countDocuments({ schoolId, status: 'Open' }), EvidenceExport.countDocuments({ schoolId, status: 'Requested' }), SecurityAppeal.countDocuments({ schoolId, status: 'Open' })]);
+  const schoolId = sid(req); const [pilots, devices, held, incidents, exps, appeals] = await Promise.all([SecurityPilot.find({ schoolId }).select('status reviewOn'), DeviceIntegration.find({ schoolId, status: 'Active' }).select('lastSeenAt'), DeviceEvent.countDocuments({ schoolId, state: 'held', kind: { $nin: ['fall', 'crowd', 'tamper'] } }), IncidentEvidence.countDocuments({ schoolId, status: 'Open' }), EvidenceExport.countDocuments({ schoolId, status: 'Requested' }), SecurityAppeal.countDocuments({ schoolId, status: 'Open' })]);
   const lim = LIMITS.offlineMinutes * 60000; const by = (s) => pilots.filter((p) => p.status === s).length;
-  res.json({ pilotsActive: by('Active'), pilotsWaiting: by('Review'), pilotsPaused: by('Paused'), reviewsDue: pilots.filter((p) => p.status === 'Active' && p.reviewOn <= K.addDays(K.day(), 14)).length, devices: devices.length, devicesOffline: devices.filter((d) => !d.lastSeenAt || Date.now() - new Date(d.lastSeenAt).getTime() > lim).length, heldSignals: held, openIncidents: incidents, exportsWaiting: exps, appealsOpen: appeals });
+  // camera alerts are counted on their own, because a different person looks at them
+  const camHeld = await DeviceEvent.countDocuments({ schoolId, state: 'held', kind: { $in: ['fall', 'crowd', 'tamper'] } });
+  res.json({ pilotsActive: by('Active'), pilotsWaiting: by('Review'), pilotsPaused: by('Paused'), reviewsDue: pilots.filter((p) => p.status === 'Active' && p.reviewOn <= K.addDays(K.day(), 14)).length, devices: devices.length, devicesOffline: devices.filter((d) => !d.lastSeenAt || Date.now() - new Date(d.lastSeenAt).getTime() > lim).length, heldSignals: held, heldCameraAlerts: camHeld, openIncidents: incidents, exportsWaiting: exps, appealsOpen: appeals });
 });
 exports.sweepSchool = async (schoolId) => {
   const out = { paused: 0, eventsDeleted: 0, offline: 0, exportsExpired: 0, destroyed: 0 }; const today = K.day(); const admins = await leads(schoolId);

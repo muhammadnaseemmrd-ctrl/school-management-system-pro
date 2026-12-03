@@ -17,7 +17,7 @@ const nid = () => crypto.randomBytes(4).toString('hex'); const str = (v, n) => S
 function clean(b, school) {
   const kind = KINDS.includes(b.kind) ? b.kind : null; if (!kind) return { error: 'Choose a question type.' };
   const stem = str(b.stem, 4000); if (!stem) return { error: 'Write the question.' };
-  const o = { kind, stem, stemUr: str(b.stemUr, 4000), language: ['en', 'ur', 'both'].includes(b.language) ? b.language : (b.stemUr ? 'both' : 'en'), marks: Number(b.marks), explanation: str(b.explanation, 2000), topic: str(b.topic, 80), standard: str(b.standard, 20), competency: str(b.competency, 120), tags: (Array.isArray(b.tags) ? b.tags : []).map((t) => str(t, 30)).filter(Boolean).slice(0, 10), difficulty: ['Easy', 'Medium', 'Hard'].includes(b.difficulty) ? b.difficulty : 'Medium', bloom: BLOOM.includes(b.bloom) ? b.bloom : '', partialCredit: !!b.partialCredit, negativeMarks: Math.max(0, Number(b.negativeMarks) || 0), unit: str(b.unit, 20), caseSensitive: !!b.caseSensitive };
+  const o = { kind, stem, stemUr: str(b.stemUr, 4000), language: ['en', 'ur', 'both'].includes(b.language) ? b.language : (b.stemUr ? 'both' : 'en'), marks: Number(b.marks), explanation: str(b.explanation, 2000), topic: str(b.topic, 80), standard: str(b.standard, 20), competency: str(b.competency, 120), tags: (Array.isArray(b.tags) ? b.tags : []).map((t) => str(t, 30)).filter(Boolean).slice(0, 10), difficulty: ['Easy', 'Medium', 'Hard'].includes(b.difficulty) ? b.difficulty : 'Medium', bloom: BLOOM.includes(b.bloom) ? b.bloom : '', partialCredit: !!b.partialCredit, negativeMarks: Math.max(0, Number(b.negativeMarks) || 0), unit: str(b.unit, 20), caseSensitive: !!b.caseSensitive, textbookId: oid(b.textbookId) || null, chapterNo: Number.isFinite(Number(b.chapterNo)) && Number(b.chapterNo) > 0 ? Math.floor(Number(b.chapterNo)) : null };
   if (!(o.marks > 0 && o.marks <= 100)) return { error: 'Marks must be more than 0 and at most 100.' };
   if (o.negativeMarks > o.marks) return { error: 'Negative marking cannot be more than the marks for the question.' };
   const lic = b.license || {}; o.license = { kind: LICENSES.includes(lic.kind) ? lic.kind : 'original', source: str(lic.source, 200), holder: str(lic.holder, 120) };
@@ -38,7 +38,7 @@ function clean(b, school) {
   return { item: o };
 }
 const view = (i, full = true) => ({ _id: i._id, itemKey: i.itemKey, version: i.version, current: i.current, state: i.state, kind: i.kind, kindLabel: KIND_LABEL[i.kind], stem: i.stem, stemUr: i.stemUr, stemSpeech: i.stemSpeech, plain: Notation.plain(i.stem), language: i.language,
-  marks: i.marks, topic: i.topic, standard: i.standard, subjectId: i.subjectId, bloom: i.bloom, competency: i.competency, difficulty: i.difficulty, tags: i.tags, sharing: i.sharing, license: i.license, locked: i.locked, rubricId: i.rubricId, authorId: i.authorId, authorName: i.authorName,
+  marks: i.marks, topic: i.topic, textbookId: i.textbookId, chapterNo: i.chapterNo, standard: i.standard, subjectId: i.subjectId, bloom: i.bloom, competency: i.competency, difficulty: i.difficulty, tags: i.tags, sharing: i.sharing, license: i.license, locked: i.locked, rubricId: i.rubricId, authorId: i.authorId, authorName: i.authorName,
   usage: { ...(i.usage?.toObject ? i.usage.toObject() : i.usage), facility: i.usage?.attempts ? Math.round((i.usage.correct / i.usage.attempts) * 100) / 100 : null }, changeNote: i.changeNote, createdAt: i.createdAt, updatedAt: i.updatedAt,
   ...(full ? { options: i.options, pairs: i.pairs, sequence: i.sequence, accepted: i.accepted, caseSensitive: i.caseSensitive, numAnswer: i.numAnswer, numTolerance: i.numTolerance, unit: i.unit, explanation: i.explanation, partialCredit: i.partialCredit, negativeMarks: i.negativeMarks } : {}) });
 
@@ -55,7 +55,7 @@ exports.meta = wrap('meta', async (req, res) => {
 exports.list = wrap('list', async (req, res) => {
   const schoolId = sid(req); const scope = await S.scopeOf(req); const p = req.query; const q = { schoolId, current: true };
   if (!scope.admin) q.$or = [{ authorId: oid(req.user.userId) }, { sharing: 'school', state: 'Active' }];
-  if (KINDS.includes(p.kind)) q.kind = p.kind; if (oid(p.subjectId)) q.subjectId = oid(p.subjectId); if (p.topic) q.topic = String(p.topic); if (['Easy', 'Medium', 'Hard'].includes(p.difficulty)) q.difficulty = p.difficulty; if (BLOOM.includes(p.bloom)) q.bloom = p.bloom;
+  if (KINDS.includes(p.kind)) q.kind = p.kind; if (oid(p.subjectId)) q.subjectId = oid(p.subjectId); if (p.topic) q.topic = String(p.topic); if (oid(p.textbookId)) q.textbookId = oid(p.textbookId); if (Number(p.chapterNo) > 0) q.chapterNo = Math.floor(Number(p.chapterNo)); if (['Easy', 'Medium', 'Hard'].includes(p.difficulty)) q.difficulty = p.difficulty; if (BLOOM.includes(p.bloom)) q.bloom = p.bloom;
   if (['Draft', 'Active', 'Retired'].includes(p.state)) q.state = p.state; if (p.mine === '1') q.authorId = oid(req.user.userId);
   if (p.q) { const rx = new RegExp(String(p.q).slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); q.$and = [{ $or: [{ stem: rx }, { topic: rx }, { tags: rx }] }]; }
   const page = Math.max(1, Number(p.page) || 1); const per = Math.min(100, Math.max(5, Number(p.per) || 25));

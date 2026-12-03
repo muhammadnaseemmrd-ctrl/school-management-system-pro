@@ -203,18 +203,32 @@ const Lessons = () => {
 };
 const PERIOD = ['Present', 'Absent', 'Late', 'Leave'];
 const PeriodRegister = ({ lesson, onClose, onSaved }) => {
-  const [rows, setRows] = useState(null); const mid = useRef(`p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); const captured = useRef(new Date().toISOString());
+  const [rows, setRows] = useState(null); const [door, setDoor] = useState(null); const mid = useRef(`p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`); const captured = useRef(new Date().toISOString());
   const q = { classId: lesson.classId, subjectId: lesson.subjectId || undefined, startTime: lesson.startTime, endTime: lesson.endTime };
-  useEffect(() => { apiClient.get('/attendance-ops/period/roster', { params: q }).then((r) => setRows(r.data.students.map((s) => ({ ...s, status: s.status || (s.leave ? 'Leave' : 'Present') })))).catch((e) => { toast.error(errMsg(e)); onClose(); }); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { apiClient.get('/attendance-ops/period/roster', { params: q }).then((r) => { setDoor(r.data.door || null); setRows(r.data.students.map((s) => ({ ...s, status: s.status || (s.leave ? 'Leave' : 'Present') }))); }).catch((e) => { toast.error(errMsg(e)); onClose(); }); /* eslint-disable-next-line */ }, []);
   const save = act(async () => { await apiClient.post('/attendance-ops/period', { ...q, mutationId: mid.current, capturedAt: captured.current, records: rows.map((r) => ({ studentId: r._id, status: r.status })) }); onSaved(); onClose(); }, 'Register saved');
   return (
     <Modal title={`${lesson.className} · ${lesson.subjectName} · ${lesson.startTime}`} onClose={onClose} wide>
       {!rows ? <div className="skeleton h-40" /> : (
         <>
           <ul className="max-h-[55vh] divide-y divide-[#e3e7e7] overflow-auto">{rows.map((r) => (
-            <li key={r._id} className="flex items-center gap-3 py-2"><span className="w-8 text-xs text-[#5b6b7b]">{r.rollNumber}</span><span className="flex-1 text-sm">{r.name}{r.atGate && <span className="ms-2 text-[11px] text-[#5b6b7b]">came through the gate</span>}{r.leave && <span className="ms-2 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">{r.leave.kind}</span>}</span>
+            <li key={r._id} className="flex items-center gap-3 py-2"><span className="w-8 text-xs text-[#5b6b7b]">{r.rollNumber}</span><span className="flex-1 text-sm">{r.name}{r.atGate ? <span className="ms-2 text-[11px] text-[#5b6b7b]">seen at the door{r.doorAt ? ` at ${new Date(r.doorAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</span> : door?.seen ? <span className="ms-2 text-[11px] text-[#8a4636]">not seen at the door</span> : null}{r.leave && <span className="ms-2 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">{r.leave.kind}</span>}</span>
               <select className={`${inputCls} !w-28`} value={r.status} onChange={(e) => setRows(rows.map((x) => (x._id === r._id ? { ...x, status: e.target.value } : x)))} aria-label={`Status for ${r.name}`}>{PERIOD.map((s) => <option key={s}>{s}</option>)}</select></li>))}</ul>
-          <p className="mt-2 text-xs text-[#5b6b7b]">A gate scan only shows someone came in. This register is what counts for the lesson.</p>
+          {!!door?.seen && (
+            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] p-3">
+              <p className="min-w-0 flex-1 text-xs text-[#3b4a5c]">
+                A card or QR code at the door says <strong>{door.seen} of {door.total}</strong> are in school today.
+              </p>
+              <button
+                type="button"
+                className={`${btnGhost} !px-3 !py-1.5 !text-xs`}
+                onClick={() => setRows(rows.map((x) => ({ ...x, status: x.suggestion || (x.atGate ? 'Present' : 'Absent') })))}
+              >
+                Fill from the door
+              </button>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-[#5b6b7b]">A reading at the door only shows somebody came in, and a card can be forgotten or lent. This register is what counts for the lesson, and it is yours: change any line before you save it.</p>
           <div className="mt-3 flex justify-end gap-2"><button className={btnGhost} onClick={onClose}>Cancel</button><button className={btnPrimary} onClick={save}>Save register</button></div>
         </>
       )}

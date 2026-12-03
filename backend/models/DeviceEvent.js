@@ -4,7 +4,7 @@ const { ObjectId, Mixed } = mongoose.Schema.Types;
 const schema = new mongoose.Schema({
   schoolId: { type: ObjectId, ref: 'School', required: true },
   deviceId: { type: ObjectId, required: true }, pilotId: { type: ObjectId, required: true },
-  kind: { type: String, enum: ['badge_scan', 'qr_scan', 'count', 'door', 'motion', 'tamper', 'offline', 'online'], required: true },
+  kind: { type: String, enum: ['badge_scan', 'qr_scan', 'count', 'door', 'motion', 'tamper', 'offline', 'online', 'fall', 'crowd'], required: true },
   at: { type: Date, required: true }, receivedAt: { type: Date, default: Date.now },
   studentId: { type: ObjectId, default: null },
   direction: { type: String, default: '' },

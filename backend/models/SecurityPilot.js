@@ -5,7 +5,7 @@ const schema = new mongoose.Schema({
   schoolId: { type: ObjectId, ref: 'School', required: true },
   no: { type: String, required: true },
   title: { type: String, required: true, maxlength: 140 },
-  kind: { type: String, enum: ['badge_attendance', 'qr_attendance', 'entry_counter', 'incident_camera', 'access_reader'], required: true },
+  kind: { type: String, enum: ['badge_attendance', 'qr_attendance', 'entry_counter', 'incident_camera', 'ai_incident_camera', 'access_reader'], required: true },
   purpose: { type: String, required: true, maxlength: 500 },
   legalBasis: { type: String, required: true, maxlength: 400 },
   dpiaRef: { type: String, required: true, maxlength: 120 },

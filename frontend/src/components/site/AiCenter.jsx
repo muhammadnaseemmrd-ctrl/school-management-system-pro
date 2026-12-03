@@ -17,7 +17,7 @@ const KIND_LABEL = { input: 'Live input', ai: 'AI is working', review: 'A person
 
 const WF = [
   {
-    id: 'paper', Icon: FileText, title: 'Term paper from taught chapters', status: 'Builds on today’s writing assistant', Preview: PaperPreview,
+    id: 'paper', Icon: FileText, title: 'Term paper from taught chapters', status: 'Working today', Preview: PaperPreview,
     blurb: 'Choose the class and book series, say which chapters you have taught, and AI drafts the first-term paper. The teacher approves it.',
     why: 'Takes away the slow part of paper-setting, so teachers can spend that time teaching.',
     nodes: [
@@ -37,7 +37,7 @@ const WF = [
       { tag: 'done', title: 'Paper approved', meta: 'Ready to print or share' }],
   },
   {
-    id: 'watch', Icon: Camera, title: 'Safer classrooms', status: 'Planned', Preview: CctvPreview,
+    id: 'watch', Icon: Camera, title: 'Safer classrooms', status: 'Working today, on your own machine', Preview: CctvPreview,
     blurb: 'AI watches the school’s cameras for a possible accident, such as a fall, and alerts the right people at once. A person always reviews it.',
     why: 'Helps staff notice an accident sooner, so help reaches a child sooner.',
     nodes: [
@@ -57,24 +57,25 @@ const WF = [
       { tag: 'done', title: 'Alert closed by a person', meta: 'Clip saved to the log' }],
   },
   {
-    id: 'face', Icon: ScanFace, title: 'Attendance at the door', status: 'Planned', Preview: FacePreview,
-    blurb: 'A camera at the classroom door recognises children whose parents have agreed, and fills in the register. The teacher signs it off.',
+    id: 'face', Icon: ScanFace, title: 'Attendance at the door', status: 'Working today, without face recognition', Preview: FacePreview,
+    blurb: 'A card or a QR code at the classroom door fills in the register, and the teacher signs it off. We decided against recognising children\u2019s faces \u2014 see below.',
     why: 'The register fills itself, so the first minutes of every lesson go to teaching.',
     nodes: [
-      { k: 'input', Icon: Camera, t: 'Camera at the door', d: 'One ordinary camera at the classroom door is enough.' },
-      { k: 'ai', Icon: ScanFace, t: 'AI finds faces', d: 'It finds each face as children walk in.' },
-      { k: 'ai', Icon: UserCheck, t: 'AI matches names', d: 'It only matches children whose parents have agreed to this.' },
-      { k: 'review', Icon: PenLine, t: 'Unsure? Teacher confirms', d: 'A match it is not sure about is shown to the teacher to confirm.' },
-      { k: 'done', Icon: Check, t: 'Register filled', d: 'Parents see attendance in the app as they do today.' },
+      { k: 'input', Icon: Camera, t: 'Card or code at the door', d: 'A card tapped or a code shown as children walk in. No camera needs to see a face.' },
+      { k: 'ai', Icon: UserCheck, t: 'Aulensia matches the card', d: 'A card belongs to one child, and only with their family\u2019s consent.' },
+      { k: 'review', Icon: PenLine, t: 'The register fills itself', d: 'The teacher opens a register already filled in from the door.' },
+      { k: 'review', Icon: PenLine, t: 'The teacher checks it', d: 'A card can be forgotten or lent, so the teacher can change any line.' },
+      { k: 'done', Icon: Check, t: 'Teacher signs it off', d: 'Parents see attendance in the app as they do today.' },
     ],
-    robot: ['Waiting at the door…', 'Faces found!', 'Matching names…', 'One match is unsure. Asking the teacher.', 'Thanks, teacher!', 'The register is done.'],
+    robot: ['Watching the door…', 'A card was tapped.', 'That is one child in school.', 'Filling the register…', 'Over to you, teacher.', 'Signed off. Done!'],
     tone: ['live', 'live', 'ai', 'review', 'review', 'done'],
     events: [null,
-      { tag: 'live', title: 'Door camera ready', meta: 'Class 7-A · 8:02' },
-      { tag: 'ai', title: '5 faces found', meta: 'Matching enrolled photos' },
-      { tag: 'review', title: 'One match not sure', meta: 'Teacher asked to confirm' },
-      { tag: 'review', title: 'Teacher confirmed Hira Noor', meta: 'Register updated' },
-      { tag: 'done', title: 'Register filled', meta: '5 of 6 present · teacher signed off' }],
+      { tag: 'live', title: 'Door reader ready', meta: 'Class 7-A \u00b7 8:02' },
+      { tag: 'live', title: '5 cards at the door', meta: 'With their families\u2019 consent' },
+      { tag: 'ai', title: 'Register filled from the door', meta: '5 of 6 \u00b7 one card not seen' },
+      { tag: 'review', title: 'Teacher corrected one line', meta: 'Hira Noor had forgotten her card' },
+      { tag: 'done', title: 'Register signed off', meta: '6 of 6 present \u00b7 by the teacher' }],
+    instead: 'We chose not to build face recognition for this. Storing a biometric template of a child is a serious thing \u2014 a Swedish school was fined for exactly this use of attendance cameras \u2014 and a card or a code at the door does the same job without it. If your school needs something different, tell us and we will talk it through with you properly.',
   },
 ];
 
@@ -186,8 +187,8 @@ export default function AiCenter() {
       <div className="relative mx-auto max-w-7xl">
         <div className="grid items-center gap-8 lg:grid-cols-[1fr_300px]">
           <div>
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style={{ background: 'rgba(255,201,94,0.14)', color: TONES.review.main, border: '1px solid rgba(255,201,94,0.5)' }}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Roadmap · not released yet</span>
-            <SectionHead light eyebrow="AI automation · coming next" title="Teachers teach. AI does the paperwork." text="A look at where Aulensia is heading: AI helpers that draft, watch and check, while people stay in charge. These are plans, shown as working previews. They are not released yet." />
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold" style={{ background: 'rgba(255,201,94,0.14)', color: TONES.review.main, border: '1px solid rgba(255,201,94,0.5)' }}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Two of these three work today</span>
+            <SectionHead light eyebrow="AI automation" title="Teachers teach. AI does the paperwork." text="AI that drafts, watches and checks, while people stay in charge. Term papers and the camera watch work today. Attendance at the door works too \u2014 with a card or a code, because we decided against recognising children\u2019s faces." />
           </div>
           <div className="relative mx-auto flex w-56 flex-col items-center lg:w-full">
             <div key={`${wf}-${step}`} className="site-pop relative mb-2 rounded-2xl px-4 py-2.5 text-center text-sm font-bold" style={{ background: tone.soft, border: `1px solid ${tone.main}`, color: '#fff', transition: 'background 400ms' }} aria-live="off">
@@ -227,6 +228,11 @@ export default function AiCenter() {
               </div>
               <Prev step={step} />
               <p className="px-1 text-sm font-semibold" style={{ color: TONES.done.main }}>Why it matters: <span style={{ color: '#dbe6fb', fontWeight: 500 }}>{w.why}</span></p>
+              {w.instead && (
+                <p className="mt-2 rounded-xl px-3 py-2 text-[13px] leading-6" style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(169,155,255,0.35)', color: '#dbe6fb' }}>
+                  <span className="font-bold" style={{ color: TONES.review.main }}>What we decided instead: </span>{w.instead}
+                </p>
+              )}
             </div>
             <Feed items={feed} flt={flt} setFlt={setFlt} />
           </div>
@@ -249,11 +255,11 @@ export default function AiCenter() {
         </div>
 
         <div className="mt-10 rounded-2xl p-6 text-center" style={{ background: 'linear-gradient(135deg, rgba(169,155,255,0.2), rgba(79,216,234,0.14))', border: '1px solid rgba(169,155,255,0.4)' }}>
-          <h3 className="font-display text-2xl font-bold">Which one should we build first?</h3>
-          <p className="mx-auto mt-2 max-w-2xl text-[15px] leading-7" style={{ color: '#dbe6fb' }}>Tell us what would help your school most. Your answer helps us decide the order.</p>
+          <h3 className="font-display text-2xl font-bold">Want to turn these on at your school?</h3>
+          <p className="mx-auto mt-2 max-w-2xl text-[15px] leading-7" style={{ color: '#dbe6fb' }}>The camera watch needs a small machine inside your school, so let us talk through what you already have. The other two work as soon as you are set up.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {[['Term papers', 'the term paper helper'], ['Safer classrooms', 'the safer classrooms alerts'], ['Door attendance', 'attendance at the door']].map(([l, m]) => (
-              <a key={l} href={whatsappLink(`Hello Aulensia, I would like ${m} first.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-bold transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50" style={{ background: '#fff', color: '#12204a' }}><FaWhatsapp className="h-4 w-4" aria-hidden="true" style={{ color: '#0f7a6a' }} /> {l} <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" /></a>
+            {[['Term papers', 'to set up the term paper helper'], ['Safer classrooms', 'to talk about watching our cameras'], ['Door attendance', 'to set up attendance at the door']].map(([l, m]) => (
+              <a key={l} href={whatsappLink(`Hello Aulensia, I would like ${m}.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-bold transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50" style={{ background: '#fff', color: '#12204a' }}><FaWhatsapp className="h-4 w-4" aria-hidden="true" style={{ color: '#0f7a6a' }} /> {l} <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" /></a>
             ))}
           </div>
         </div>

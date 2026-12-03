@@ -1,0 +1,36 @@
+{
+  "school": "Example School",
+  "postTo": "https://schoolhub-pro-three.vercel.app/api/device-events",
+  "heartbeatSeconds": 60,
+  "keepClipsForDays": 14,
+  "clipFolder": "./clips",
+  "note": "Fill in each camera's key, username and password on this machine only. Nothing in this file is sent anywhere except the short reports the bridge chooses to make.",
+  "cameras": [
+    {
+      "name": "Corridor camera",
+      "location": "Ground floor corridor",
+      "deviceId": "PASTE_THE_CAMERA_ID_FROM_AULENSIA",
+      "deviceKey": "PASTE_THE_KEY_SHOWN_WHEN_YOU_ADDED_THIS_CAMERA",
+      "url": "rtsp://{USER}:{PASSWORD}@192.168.1.64:554/Streaming/Channels/102",
+      "brand": "hikvision",
+      "transport": "tcp",
+      "watch": ["fall", "tamper"],
+      "sensitivity": 0.6,
+      "username": "PASTE_THE_CAMERA_USERNAME",
+      "password": "PASTE_THE_CAMERA_PASSWORD"
+    },
+    {
+      "name": "Old yard camera (channel 5 on the recorder)",
+      "location": "Back yard",
+      "deviceId": "PASTE_THE_CAMERA_ID_FROM_AULENSIA",
+      "deviceKey": "PASTE_THE_KEY_SHOWN_WHEN_YOU_ADDED_THIS_CAMERA",
+      "url": "rtsp://{USER}:{PASSWORD}@192.168.1.108:554/cam/realmonitor?channel=5&subtype=1",
+      "brand": "dahua",
+      "transport": "tcp",
+      "watch": ["fall"],
+      "sensitivity": 0.7,
+      "username": "PASTE_THE_RECORDER_USERNAME",
+      "password": "PASTE_THE_RECORDER_PASSWORD"
+    }
+  ]
+}

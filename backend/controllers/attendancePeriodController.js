@@ -74,8 +74,32 @@ exports.roster = async (req, res) => {
       A.leaveMap(sid(req), students.map((s) => s._id), key),
       AttendanceEvidence.find({ schoolId: sid(req), kind: { $in: ['gate', 'badge', 'biometric'] }, studentId: { $in: students.map((s) => s._id) }, occurredAt: { $gte: new Date(day.getTime() - 86400000), $lte: new Date(day.getTime() + 2 * 86400000) } }),
     ]);
-    const m = new Map(marks.map((x) => [String(x.userId), x])); const atGate = new Set(); for (const e of gate) if (e.direction === 'in' && (await A.localDay(sid(req), e.occurredAt)) === key) atGate.add(String(e.studentId));
-    res.json({ date: key, students: students.map((s) => ({ _id: s._id, name: s.name, rollNumber: s.rollNumber || '', status: m.get(String(s._id))?.status || null, leave: leaves.get(String(s._id)) ? { kind: leaves.get(String(s._id)).kind, state: leaves.get(String(s._id)).state } : null, atGate: atGate.has(String(s._id)) })) });
+    const m = new Map(marks.map((x) => [String(x.userId), x]));
+    // Who a card or a QR code at the door already says is in school today, and when.
+    // This is the honest version of a register that fills itself: a door reading is a strong hint, never a mark. The
+    // teacher is still the one who signs the register, and is still free to disagree with every line of it.
+    const atGate = new Map();
+    for (const e of gate) {
+      if (e.direction !== 'in') continue;
+      if ((await A.localDay(sid(req), e.occurredAt)) !== key) continue;
+      const k = String(e.studentId);
+      if (!atGate.has(k) || new Date(e.occurredAt) < new Date(atGate.get(k).at)) atGate.set(k, { at: e.occurredAt, kind: e.kind });
+    }
+    res.json({
+      date: key,
+      door: { seen: atGate.size, total: students.length, note: atGate.size ? 'A card or QR code at the door says these children are in school. Check the list and save it — the register is yours, not the door\u2019s.' : '' },
+      students: students.map((s) => {
+        const d = atGate.get(String(s._id));
+        const leave = leaves.get(String(s._id));
+        return {
+          _id: s._id, name: s.name, rollNumber: s.rollNumber || '',
+          status: m.get(String(s._id))?.status || null,
+          leave: leave ? { kind: leave.kind, state: leave.state } : null,
+          atGate: !!d, doorAt: d?.at || null, doorKind: d?.kind || '',
+          suggestion: leave && leave.state === 'Approved' ? 'Leave' : d ? 'Present' : null,
+        };
+      }),
+    });
   } catch (e) { fail(res, e); }
 };
 

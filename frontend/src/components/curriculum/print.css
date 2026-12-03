@@ -1,0 +1,46 @@
+/* The printed question paper.
+   No hex colours in here on purpose: the build rewrites hex into theme variables, and a paper that goes to a
+   classroom printer must be plain black on white whatever theme the school has chosen. */
+
+.print-sheet { display: none; }
+
+@media print {
+  body * { visibility: hidden; }
+  .print-sheet, .print-sheet * { visibility: visible; }
+
+  .print-sheet {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0 6mm;
+    color: black;
+    background: white;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 11.5pt;
+    line-height: 1.5;
+  }
+
+  .print-sheet header { text-align: center; border-bottom: 1.5pt solid black; padding-bottom: 3mm; margin-bottom: 4mm; }
+  .print-sheet header h1 { font-size: 16pt; font-weight: 700; margin: 0; }
+  .print-sheet header h2 { font-size: 13pt; font-weight: 700; margin: 1mm 0 0; }
+  .print-sheet header p { margin: 1mm 0 0; font-size: 10.5pt; }
+  .print-sheet header p.line { margin-top: 4mm; text-align: left; font-size: 11pt; }
+
+  .print-sheet section { margin-bottom: 5mm; break-inside: auto; }
+  .print-sheet section h3 { font-size: 12pt; font-weight: 700; margin: 0 0 2mm; border-bottom: 0.5pt solid black; }
+  .print-sheet section h3 span { font-weight: 400; }
+
+  .print-sheet ol { margin: 0; padding-inline-start: 7mm; }
+  .print-sheet ol > li { margin-bottom: 3mm; break-inside: avoid; }
+  .print-sheet ol > li > p { margin: 0; }
+  .print-sheet ol > li em { font-style: normal; font-weight: 700; }
+
+  .print-sheet ul { list-style: none; margin: 1mm 0 0; padding-inline-start: 4mm; }
+  .print-sheet ul > li { margin: 0.5mm 0; }
+
+  .print-sheet footer { margin-top: 6mm; padding-top: 2mm; border-top: 0.5pt solid black; font-size: 9pt; text-align: center; }
+  .print-sheet footer svg { display: none; }
+
+  @page { margin: 12mm; }
+}

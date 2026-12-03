@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { btnPrimary, btnGhost, btnDanger, Field, inputCls, Card } from '../ui';
 import { useGet, Tabs, Loading, Note, Table, Td, Tag, AskForm, Reason, ShowOnce, send, Empty, tone, Tile, Grid, dt, day, today, addDays } from '../advancement/advKit';
+import { Cameras, CameraAlerts } from './Cameras';
 
 const sec = (m, p, b, ok) => send(m, p.replace(/^/, ''), b, ok);
 const call2 = async (method, path, body, ok) => { const { default: apiClient } = await import('../../utils/apiClient'); const { toast } = await import('react-hot-toast'); const r = await apiClient[method](`/security${path}`, body); if (ok) toast.success(ok); return r.data; };
@@ -148,14 +149,14 @@ export default function SecurityHub() {
 function Inner({ me }) {
   const [tab, setTab] = useState('overview'); const [ver, setVer] = useState(0); const bump = () => setVer((x) => x + 1); const ov = useGet('/security/overview', { v: ver });
   const o = ov.data;
-  const items = [['overview', 'Overview'], ['pilots', 'Pilots', o?.pilotsWaiting || null], ['devices', 'Devices', o?.devicesOffline || null], ['signals', 'Signals', o?.heldSignals || null], ...(me.either ? [['incidents', 'Incidents'], ['exports', 'Hand-overs', o?.exportsWaiting || null], ['appeals', 'Challenges', o?.appealsOpen || null]] : [])];
+  const items = [['overview', 'Overview'], ['pilots', 'Pilots', o?.pilotsWaiting || null], ['devices', 'Devices', o?.devicesOffline || null], ['signals', 'Signals', o?.heldSignals || null], ['cameras', 'Cameras'], ['camAlerts', 'What cameras saw', o?.heldCameraAlerts || null], ...(me.either ? [['incidents', 'Incidents'], ['exports', 'Hand-overs', o?.exportsWaiting || null], ['appeals', 'Challenges', o?.appealsOpen || null]] : [])];
   return (
     <div className="space-y-4">
       <div><h1 className="text-xl font-bold text-[#1b2837]">Security devices and evidence</h1><p className="mt-1 text-sm text-[#5b6b7b]">Short, written pilots of devices that report simple facts. No faces or images are ever stored. Families can see what was recorded about their child and challenge it.</p></div>
       <Tabs label="Security sections" value={tab} onChange={setTab} items={items} />
       <div key={tab}>
         {tab === 'overview' && <Loading g={ov}>{o && <><Grid><Tile label="Pilots running" value={o.pilotsActive} /><Tile label="Plans waiting" value={o.pilotsWaiting} tone={o.pilotsWaiting ? 'text-[#8a4636]' : ''} /><Tile label="Paused" value={o.pilotsPaused} /><Tile label="Reviews due soon" value={o.reviewsDue} /></Grid><div className="mt-3"><Grid><Tile label="Devices" value={o.devices} /><Tile label="Offline" value={o.devicesOffline} tone={o.devicesOffline ? 'text-[#9f1239]' : ''} /><Tile label="Signals waiting" value={o.heldSignals} /><Tile label="Open incidents" value={o.openIncidents} /></Grid></div><div className="mt-3"><Grid><Tile label="Hand-overs waiting" value={o.exportsWaiting} /><Tile label="Open challenges" value={o.appealsOpen} tone={o.appealsOpen ? 'text-[#8a4636]' : ''} /></Grid></div></>}</Loading>}
-        {tab === 'pilots' && <Pilots ver={ver} bump={bump} me={me} />}{tab === 'devices' && <Devices ver={ver} bump={bump} me={me} />}{tab === 'signals' && <Signals ver={ver} bump={bump} />}{tab === 'incidents' && <Incidents ver={ver} bump={bump} me={me} />}{tab === 'exports' && <Exports ver={ver} bump={bump} />}{tab === 'appeals' && <Appeals ver={ver} bump={bump} />}
+        {tab === 'pilots' && <Pilots ver={ver} bump={bump} me={me} />}{tab === 'devices' && <Devices ver={ver} bump={bump} me={me} />}{tab === 'signals' && <Signals ver={ver} bump={bump} />}{tab === 'cameras' && <Cameras ver={ver} bump={bump} me={me} />}{tab === 'camAlerts' && <CameraAlerts ver={ver} bump={bump} />}{tab === 'incidents' && <Incidents ver={ver} bump={bump} me={me} />}{tab === 'exports' && <Exports ver={ver} bump={bump} />}{tab === 'appeals' && <Appeals ver={ver} bump={bump} />}
       </div>
     </div>
   );

@@ -11,12 +11,16 @@ const KINDS = {
   entry_counter: { label: 'A count of people through a door, with no identity', consent: false, events: ['count', 'tamper'] },
   incident_camera: { label: 'A camera that only reports motion, tamper or being offline', consent: false, events: ['motion', 'tamper'] },
   access_reader: { label: 'A reader on a door for staff', consent: false, events: ['door', 'tamper'] },
+  // A camera watched by a program on the school's own machine. It sends a sentence about what it saw, never a
+  // picture: the clip stays on the school's disk and the alert carries only its name there. No identity is ever
+  // attached, so this says "somebody may have fallen", never who.
+  ai_incident_camera: { label: 'A camera watched for a possible fall or an unusual crowd, with no identity and no picture leaving the school', consent: false, events: ['fall', 'crowd', 'motion', 'tamper'] },
 };
 const DEVICE_KINDS = ['camera', 'reader', 'counter', 'gateway'];
 const LIMITS = { offlineMinutes: 30, incidentRetentionDays: 180, maxIncidentRetention: 730, minIncidentRetention: 30, exportExpiryDays: 7, maxReviewDays: 180, clockDriftSeconds: 300, maxBatch: 200 };
 // fields a device must never send. Faces, images and templates do not enter the system, whatever the device claims to do.
 const BIO = /(image|photo|picture|face|facial|embedding|template|biometric|landmark|descriptor|vector|frame|snapshot|video|clip|fingerprint|iris|voice|selfie|thumbnail|base64)/i;
-const ALLOWED = ['kind', 'at', 'ref', 'badgeId', 'direction', 'confidence', 'count', 'zone', 'door', 'battery', 'note'];
+const ALLOWED = ['kind', 'at', 'ref', 'badgeId', 'direction', 'confidence', 'count', 'zone', 'door', 'battery', 'note', 'localRef', 'severity'];
 const biometric = (v, depth = 0) => {
   if (depth > 4) return true;
   if (typeof v === 'string') return v.length > 300 || /^data:/i.test(v);
