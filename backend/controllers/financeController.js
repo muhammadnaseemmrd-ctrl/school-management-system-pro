@@ -309,21 +309,30 @@ exports.confirmPayment = async (req, res) => {
     const sid = req.user.schoolId; const pay = isId(req.params.id) ? await Payment.findOne({ _id: req.params.id, schoolId: sid }) : null;
     if (!pay) return res.status(404).json({ message: 'Payment not found' });
     if (pay.status !== 'Pending') return res.status(422).json({ message: `This payment is already ${pay.status.toLowerCase()}.` });
-    const b = req.body || {}; let evidence = null;
+    const b = req.body || {}; let evidence = null; let matchedLine = null;
     if (b.reject) { if (str(b.note).length < 3) return res.status(400).json({ message: 'Write why this payment is rejected.' }); pay.status = 'Rejected'; pay.note = str(b.note, 200); await pay.save(); await audit(req, { action: 'finance.payment.reject', entityType: 'FeePayment', entityId: pay._id, schoolId: sid, detail: { note: pay.note } }); return res.json({ payment: payView(pay) }); }
     if (b.bankLineId) {
       const line = isId(b.bankLineId) ? await Line.findOne({ _id: b.bankLineId, schoolId: sid }) : null;
       if (!line) return res.status(404).json({ message: 'Bank line not found' });
       if (line.status !== 'Unmatched') return res.status(422).json({ message: 'That bank line is already used.' });
       if (line.amount !== pay.amount) return res.status(422).json({ message: `The bank line is Rs ${line.amount.toLocaleString('en-PK')} but this payment is Rs ${pay.amount.toLocaleString('en-PK')}.` });
-      evidence = { kind: 'bank-line', refId: String(line._id) }; line.status = 'Matched'; line.paymentId = pay._id; await line.save();
+      evidence = { kind: 'bank-line', refId: String(line._id) }; matchedLine = line;
     } else if (b.proofId) {
       const proof = isId(b.proofId) ? await PaymentProof.findOne({ _id: b.proofId, schoolId: sid, studentId: pay.studentId }) : null;
       if (!proof) return res.status(404).json({ message: 'Payment proof not found for this student.' });
       if (proof.status !== 'Approved') return res.status(422).json({ message: 'That proof has not been approved.' });
       evidence = { kind: 'proof', refId: String(proof._id) };
     } else return res.status(422).json({ message: 'A payment is confirmed by a matched bank line or an approved payment proof.' });
-    await confirm(req, pay, evidence); await F.allocate(pay, await openInvoicesFor(sid, pay.studentId)); await pay.save();
+
+    // Consuming the bank line, confirming the payment and spreading it across the family's open
+    // invoices are one act. Written separately, a failure part-way left the bank line used up and
+    // the payment still unconfirmed, so the line could never be matched to anything again.
+    await mongoose.withTransaction(async () => {
+      if (matchedLine) { matchedLine.status = 'Matched'; matchedLine.paymentId = pay._id; await matchedLine.save(); }
+      await confirm(req, pay, evidence);
+      await F.allocate(pay, await openInvoicesFor(sid, pay.studentId));
+      await pay.save();
+    });
     await audit(req, { action: 'finance.payment.confirm', entityType: 'FeePayment', entityId: pay._id, schoolId: sid, detail: { evidence } });
     require('../utils/integrations/webhook').emit(sid, 'payment.received', { payment: pay }, { eventId: `pay_${pay._id}` });
     res.json({ payment: payView(pay) });

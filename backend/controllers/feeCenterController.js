@@ -207,28 +207,43 @@ exports.reviewProof = async (req, res) => {
     if (proof.status !== 'Pending') return res.status(400).json({ message: `This payment was already ${proof.status.toLowerCase()}.` });
     if (action === 'reject' && !String(note).trim()) return res.status(400).json({ message: 'Please write a short reason so the parent knows what to fix.' });
 
+    // Everything a family's money touches is read first, outside the transaction, so that nothing
+    // which merely looks something up can abort it.
+    let sf = null;
+    let instItems = [];
+    let chargeIds = [];
     if (action === 'approve') {
       const student = await Student.findById(proof.studentId).populate('classId', 'standard division');
-      const instItems = proof.items.filter((i) => i.kind === 'installment');
-      if (instItems.length) {
-        const structure = student?.classId ? await FeeStructure.findOne({ schoolId: req.user.schoolId, standard: student.classId.standard }) : null;
-        const sf = student ? await ensureStudentFee(req.user.schoolId, student, structure) : null;
-        if (sf) { instItems.forEach((i) => setInstallmentPaid(sf, i.installment)); await sf.save(); }
+      instItems = proof.items.filter((i) => i.kind === 'installment');
+      if (instItems.length && student) {
+        const structure = student.classId ? await FeeStructure.findOne({ schoolId: req.user.schoolId, standard: student.classId.standard }) : null;
+        sf = await ensureStudentFee(req.user.schoolId, student, structure);
       }
-      const chargeIds = proof.items.filter((i) => i.kind === 'charge').map((i) => i.chargeId);
-      if (chargeIds.length) {
-        await FeeCharge.updateMany(
-          { _id: { $in: chargeIds }, schoolId: req.user.schoolId, status: 'Unpaid' },
-          { status: 'Paid', paidAt: new Date(), paidVia: 'proof', proofId: proof._id }
-        );
-      }
+      chargeIds = proof.items.filter((i) => i.kind === 'charge').map((i) => i.chargeId);
     }
-    proof.status = action === 'approve' ? 'Approved' : 'Rejected';
-    proof.reviewedBy = req.user.userId;
-    proof.reviewedAt = new Date();
-    proof.reviewNote = String(note).slice(0, 500);
-    await proof.save();
+
     const ok = action === 'approve';
+    // Marking the installments paid, marking the charges paid and recording who approved it are one
+    // decision and are now written as one. Before this, a failure after the charges were updated
+    // left a family's money marked received with nobody recorded as having approved it, and the
+    // proof still waiting in the queue for somebody to approve again.
+    await mongoose.withTransaction(async () => {
+      if (ok) {
+        if (sf && instItems.length) { instItems.forEach((i) => setInstallmentPaid(sf, i.installment)); await sf.save(); }
+        if (chargeIds.length) {
+          await FeeCharge.updateMany(
+            { _id: { $in: chargeIds }, schoolId: req.user.schoolId, status: 'Unpaid' },
+            { status: 'Paid', paidAt: new Date(), paidVia: 'proof', proofId: proof._id }
+          );
+        }
+      }
+      proof.status = ok ? 'Approved' : 'Rejected';
+      proof.reviewedBy = req.user.userId;
+      proof.reviewedAt = new Date();
+      proof.reviewNote = String(note).slice(0, 500);
+      await proof.save();
+    });
+
     await N.notify({
       schoolId: req.user.schoolId, recipients: await N.studentAndParents(req.user.schoolId, [proof.studentId]),
       title: ok ? 'Payment confirmed - marked as paid' : 'Payment screenshot was rejected',

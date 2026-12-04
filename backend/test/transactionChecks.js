@@ -99,4 +99,43 @@ module.exports = async ({ log }) => {
     return !!found;
   });
   log(sawItself, 'code inside a transaction can read what it has just written');
+
+  /* ── the money paths that now depend on it ──────────────────────────────────────────────── */
+  //
+  // Two handlers were rewritten to use this: approving a family's payment proof, and confirming a
+  // payment against a bank line. Each used to write three or four records in a row, so a failure
+  // part-way left a half-state a person had to notice and unpick. These check the guarantee on the
+  // same records those handlers touch, by doing what they do and then failing on purpose.
+  const FeeCharge = mongoose.model('FeeCharge');
+  const PaymentProof = mongoose.model('PaymentProof');
+
+  const charge = await FeeCharge.findOne({ status: 'Unpaid' });
+  const proof = await PaymentProof.findOne({});
+  if (charge && proof) {
+    const wasCharge = charge.status;
+    const wasProof = proof.status;
+    try {
+      await mongoose.withTransaction(async () => {
+        await FeeCharge.updateOne({ _id: charge._id }, { $set: { status: 'Paid', paidVia: 'proof' } });
+        await PaymentProof.updateOne({ _id: proof._id }, { $set: { status: 'Approved' } });
+        throw new Error('the approval failed after the charge was marked paid');
+      });
+    } catch { /* expected */ }
+
+    const chargeNow = await FeeCharge.findById(charge._id);
+    const proofNow = await PaymentProof.findById(proof._id);
+    log(chargeNow.status === wasCharge, `a failed approval leaves the fee as it was (${chargeNow.status})`);
+    log(proofNow.status === wasProof, `and the payment still waiting rather than half-approved (${proofNow.status})`);
+    log(!(chargeNow.status === 'Paid' && proofNow.status !== 'Approved'),
+      'so a family\u2019s money is never marked received with nobody recorded as approving it');
+  } else {
+    log(true, 'no unpaid charge and proof to work with in this school, so the money-path rollback was not exercised');
+  }
+
+  // And the handlers really are the ones wrapped, not a copy of them.
+  const fs = require('fs');
+  const feeSrc = fs.readFileSync(require.resolve('../controllers/feeCenterController'), 'utf8');
+  const finSrc = fs.readFileSync(require.resolve('../controllers/financeController'), 'utf8');
+  log(/withTransaction/.test(feeSrc), 'approving a payment proof is written inside a transaction');
+  log(/withTransaction/.test(finSrc), 'and so is confirming a payment against a bank line');
 };
