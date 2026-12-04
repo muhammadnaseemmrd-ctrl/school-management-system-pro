@@ -46,7 +46,7 @@ const StudentDashboard = () => {
   const [uploadingHomeworkId, setUploadingHomeworkId] = useState(null);
   const getTabFromHash = () => {
     const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['service', 'devices', 'dashboard', 'homework', 'attendance', 'notices', 'timetable', 'marks', 'fees', 'profile', 'grievances', 'security', 'desk', 'documents', 'quizzes', 'support', 'record', 'courses', 'library', 'bus'];
+    const validTabs = ['service', 'devices', 'dashboard', 'homework', 'attendance', 'notices', 'timetable', 'marks', 'fees', 'profile', 'grievances', 'security', 'desk', 'documents', 'quizzes', 'support', 'record', 'courses', 'library', 'bus', 'guide'];
     if (hash && validTabs.includes(hash)) {
       return hash;
     }
@@ -589,7 +589,7 @@ const StudentDashboard = () => {
                           {!isPastDue ? (
                             <div className="space-y-2">
                               <label className="block text-xs font-bold text-[#3b4a5c]">Upload Assignment File *</label>
-                              <input
+                              <input aria-label="Upload Assignment File"
                                 type="file"
                                 onChange={(e) => handleHomeworkUpload(e, hw._id)}
                                 disabled={uploadingHomeworkId === hw._id}
@@ -1023,7 +1023,7 @@ const StudentDashboard = () => {
               <form onSubmit={handleRaiseGrievance} className="space-y-4 pt-2">
                 <div>
                   <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Grievance / Complaint Title *</label>
-                  <input
+                  <input aria-label="Grievance / Complaint Title"
                     type="text"
                     required
                     value={grievanceTitle}
@@ -1036,7 +1036,7 @@ const StudentDashboard = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Category *</label>
-                    <select
+                    <select aria-label="Category"
                       value={grievanceCategory}
                       onChange={(e) => setGrievanceCategory(e.target.value)}
                       className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none focus:border-[#2a5cac]"
@@ -1048,7 +1048,7 @@ const StudentDashboard = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Priority *</label>
-                    <select
+                    <select aria-label="Priority"
                       value={grievancePriority}
                       onChange={(e) => setGrievancePriority(e.target.value)}
                       className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none focus:border-[#2a5cac]"
@@ -1062,7 +1062,7 @@ const StudentDashboard = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Explain Detail Message *</label>
-                  <textarea
+                  <textarea aria-label="Explain Detail Message"
                     required
                     value={grievanceDescription}
                     onChange={(e) => setGrievanceDescription(e.target.value)}
@@ -1073,7 +1073,7 @@ const StudentDashboard = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Attachment / Photo of Issue (Optional)</label>
-                  <input
+                  <input aria-label="Attachment / Photo of Issue"
                     type="file"
                     accept="image/*"
                     onChange={handlePhotoUpload}
@@ -1172,7 +1172,7 @@ const StudentDashboard = () => {
               )}
               <div>
                 <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Current Password *</label>
-                <input
+                <input aria-label="Current Password"
                   type="password"
                   required
                   value={oldPassword}
@@ -1182,7 +1182,7 @@ const StudentDashboard = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#3b4a5c] mb-1">New Password *</label>
-                <input
+                <input aria-label="New Password"
                   type="password"
                   required
                   value={newPassword}
@@ -1213,7 +1213,7 @@ const StudentDashboard = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Confirm New Password *</label>
-                <input
+                <input aria-label="Confirm New Password"
                   type="password"
                   required
                   value={confirmPassword}

@@ -11,7 +11,9 @@ import { clearBranding } from '../../utils/useBranding';
 
 const Card = ({ className = '', children }) => <div className={`rounded-3xl border border-[#e3e7e7] bg-[#ffffff] p-5 shadow-sm ${className}`}>{children}</div>;
 const inputCls = 'w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#2a5cac]';
-const Field = ({ label, children, hint }) => (<div><label className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</label>{children}{hint && <p className="mt-1 text-[11px] text-[#5b6b7b]">{hint}</p>}</div>);
+// The label wraps the field rather than sitting beside it, so the control it names is the control
+// a screen reader announces. A sibling <label> with no htmlFor names nothing.
+const Field = ({ label, children, hint }) => (<label className="block"><span className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</span>{children}{hint && <span className="mt-1 block text-[11px] text-[#5b6b7b]">{hint}</span>}</label>);
 const btn = 'rounded-xl bg-[#2a5cac] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#234c91] disabled:opacity-50';
 const rs = (n) => `Rs ${Number(n || 0).toLocaleString('en-PK')}`;
 const SUBS = [['identity', 'School profile', Building2], ['payments', 'Payment details', Wallet], ['plan', 'Plan & offers', Gift], ['documents', 'People documents', FileText], ['backup', 'Backup & export', Archive], ['me', 'My account', UserCircle2]];

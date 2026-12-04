@@ -21,7 +21,8 @@ const pkr = (n) => `Rs ${Number(n || 0).toLocaleString('en-PK')}`;
 const blankOffer = { title: '', description: '', code: '', discountType: 'percent', discountValue: 20, planSlugs: [], validFrom: '', validUntil: '', isActive: true };
 const blankPlan = { slug: '', label: '', description: '', pricePKR: 0, yearlyPricePKR: 0, studentLimit: 100, teacherLimit: 10, isActive: true, features: {} };
 const Card = ({ className = '', children }) => <div className={`rounded-2xl border border-[#e3e7e7] bg-[#ffffff] p-5 shadow-sm ${className}`}>{children}</div>;
-const Field = ({ label, children }) => (<div><label className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</label>{children}</div>);
+// Wrapping, not beside: see the note in SchoolSetup.
+const Field = ({ label, children }) => (<label className="block"><span className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</span>{children}</label>);
 const inputCls = 'w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#2a5cac]';
 
 const Modal = ({ title, onClose, children, wide }) => (

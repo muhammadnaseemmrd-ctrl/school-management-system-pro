@@ -50,7 +50,7 @@ const TeacherDashboard = () => {
   const { t } = useLang();
   const getTabFromHash = () => {
     const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['overview', 'students', 'homework', 'notices', 'timetable', 'attendance', 'marks', 'profile', 'grievances', 'security', 'staff', 'attendanceDesk', 'safetyDesk', 'timetablePlan', 'today', 'earlyYears', 'familyDesk', 'careDesk', 'studio', 'assessments', 'omr', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'assistant', 'advancement', 'securityDevices'];
+    const validTabs = ['overview', 'students', 'homework', 'notices', 'timetable', 'attendance', 'marks', 'profile', 'grievances', 'security', 'staff', 'attendanceDesk', 'safetyDesk', 'timetablePlan', 'today', 'earlyYears', 'familyDesk', 'careDesk', 'studio', 'assessments', 'omr', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'assistant', 'advancement', 'securityDevices', 'guide', 'termPapers', 'pendingChanges', 'bookShelf', 'inclusion'];
     if (hash && validTabs.includes(hash)) {
       return hash;
     }
@@ -1035,7 +1035,7 @@ const TeacherDashboard = () => {
                       <div className="grid gap-4 sm:grid-cols-3 rounded-2xl border border-[#e3e7e7] bg-[#ffffff] p-5 shadow-sm">
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Select Class Division *</label>
-                          <select
+                          <select aria-label="Select Class Division"
                             required
                             value={selectedMarksClassId}
                             onChange={(e) => {
@@ -1056,7 +1056,7 @@ const TeacherDashboard = () => {
 
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Select Subject *</label>
-                          <select
+                          <select aria-label="Select Subject"
                             required
                             disabled={!selectedMarksClassId}
                             value={selectedSubjectId}
@@ -1603,7 +1603,7 @@ const TeacherDashboard = () => {
                   <form onSubmit={handleCreateHomework} className="space-y-4 pt-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Subject *</label>
-                      <select
+                      <select aria-label="Subject"
                         required
                         value={hwSubjectId}
                         onChange={(e) => {
@@ -1639,7 +1639,7 @@ const TeacherDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Class Standard *</label>
-                        <select
+                        <select aria-label="Class Standard"
                           required
                           disabled={!hwSubjectId}
                           value={hwClassStandard}
@@ -1673,7 +1673,7 @@ const TeacherDashboard = () => {
                        </div>
                        <div>
                          <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Class Division/Section *</label>
-                         <select
+                         <select aria-label="Class Division/Section"
                            required
                            disabled={!hwClassStandard}
                            value={hwClassDivision}
@@ -1704,7 +1704,7 @@ const TeacherDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Homework Title *</label>
-                      <input
+                      <input aria-label="Homework Title"
                         type="text"
                         required
                         placeholder="E.g., Chapter 3 Geometry Proofs"
@@ -1716,7 +1716,7 @@ const TeacherDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Detailed Instructions / Description *</label>
-                      <textarea
+                      <textarea aria-label="Detailed Instructions / Description"
                         required
                         placeholder="Write assignment instructions here..."
                         value={hwDescription}
@@ -1727,7 +1727,7 @@ const TeacherDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Due Date *</label>
-                      <input
+                      <input aria-label="Due Date"
                         type="date"
                         required
                         value={hwDueDate}
@@ -1984,7 +1984,7 @@ const TeacherDashboard = () => {
                   <form onSubmit={handleRaiseGrievance} className="space-y-4 pt-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Grievance Title *</label>
-                      <input
+                      <input aria-label="Grievance Title"
                         type="text"
                         required
                         value={grievanceTitle}
@@ -1997,7 +1997,7 @@ const TeacherDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Category *</label>
-                        <select
+                        <select aria-label="Category"
                           value={grievanceCategory}
                           onChange={(e) => setGrievanceCategory(e.target.value)}
                           className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none focus:border-[#2a5cac]"
@@ -2009,7 +2009,7 @@ const TeacherDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Priority *</label>
-                        <select
+                        <select aria-label="Priority"
                           value={grievancePriority}
                           onChange={(e) => setGrievancePriority(e.target.value)}
                           className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none focus:border-[#2a5cac]"
@@ -2023,7 +2023,7 @@ const TeacherDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Explain Detail Message *</label>
-                      <textarea
+                      <textarea aria-label="Explain Detail Message"
                         required
                         value={grievanceDescription}
                         onChange={(e) => setGrievanceDescription(e.target.value)}
@@ -2034,7 +2034,7 @@ const TeacherDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Photo of Issue (Optional)</label>
-                      <input
+                      <input aria-label="Photo of Issue"
                         type="file"
                         accept="image/*"
                         onChange={handlePhotoUpload}
@@ -2307,7 +2307,7 @@ const TeacherDashboard = () => {
                   )}
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Current Password *</label>
-                    <input
+                    <input aria-label="Current Password"
                       type="password"
                       required
                       value={oldPassword}
@@ -2317,7 +2317,7 @@ const TeacherDashboard = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-1">New Password *</label>
-                    <input
+                    <input aria-label="New Password"
                       type="password"
                       required
                       value={newPassword}
@@ -2348,7 +2348,7 @@ const TeacherDashboard = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Confirm New Password *</label>
-                    <input
+                    <input aria-label="Confirm New Password"
                       type="password"
                       required
                       value={confirmPassword}

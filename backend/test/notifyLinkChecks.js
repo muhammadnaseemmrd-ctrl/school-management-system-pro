@@ -10,7 +10,7 @@
 // resolver is the real one.
 const fs = require('fs');
 const path = require('path');
-const { ALL } = require('./lib/dashboardTabs');
+const { ALL, RENDERS, BY_LINK, openableByLink } = require('./lib/dashboardTabs');
 const { resolve } = require('./lib/resolveLink');
 
 const ROOT = path.join(__dirname, '..');
@@ -137,7 +137,9 @@ module.exports = async ({ log }) => {
         continue;
       }
       if (!tab) { weak.push({ ...f, role }); continue; }
-      if (!tabs.has(tab)) bad.push({ ...f, role, why: `the ${role} dashboard has no "${tab}" tab` });
+      if (!tabs.has(tab)) { bad.push({ ...f, role, why: `the ${role} dashboard has no "${tab}" tab` }); continue; }
+      // The tab exists, but the dashboard also has to accept it when it arrives in the URL.
+      if (!openableByLink(role, tab)) bad.push({ ...f, role, why: `the ${role} dashboard has a "${tab}" tab but will not open it from a link` });
     }
   }
 
@@ -162,4 +164,13 @@ module.exports = async ({ log }) => {
     }
   }
   log(aliasBad === 0, 'every per-role tab alias points at a tab that exists');
+
+  // The guard that stops this drifting again. Each dashboard keeps a hand-written list of the
+  // hashes it will accept; tabs added later were not added to it, so screens existed that no
+  // notification could reach. Anything the dashboard can render has to be reachable by link.
+  for (const role of Object.keys(RENDERS)) {
+    if (!BY_LINK[role]) continue;                       // this dashboard accepts any hash
+    const orphans = [...RENDERS[role]].filter((t) => !BY_LINK[role].has(t));
+    log(orphans.length === 0, `every screen the ${role} dashboard can show is also reachable by link${orphans.length ? ` — missing from its list: ${orphans.join(', ')}` : ` (${RENDERS[role].size} screens)`}`);
+  }
 };

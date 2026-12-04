@@ -6,7 +6,8 @@ import { rs, StatusPill } from './FeesPanel';
 
 const Card = ({ className = '', children }) => <div className={`rounded-3xl border border-[#e3e7e7] bg-[#ffffff] p-5 shadow-sm ${className}`}>{children}</div>;
 const inputCls = 'w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#2a5cac]';
-const Field = ({ label, children }) => <div><label className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</label>{children}</div>;
+// Wrapping, not beside: see the note in SchoolSetup.
+const Field = ({ label, children }) => <label className="block"><span className="mb-1 block text-xs font-bold text-[#3b4a5c]">{label}</span>{children}</label>;
 const btn = 'rounded-xl bg-[#2a5cac] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#234c91] disabled:opacity-50';
 const TYPES = ['Uniform', 'Books', 'Admission', 'Exam', 'Trip', 'Other'];
 const clsName = (c) => (c ? `${c.standard}${c.division ? '-' + c.division : ''}` : '');

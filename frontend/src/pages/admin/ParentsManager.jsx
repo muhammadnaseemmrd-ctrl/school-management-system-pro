@@ -136,7 +136,7 @@ const ParentsManager = () => {
             <form onSubmit={save} className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#3b4a5c]">1. Select child / children</label>
-                <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Search student by name, roll or class…" className={`${inputCls} mb-2`} />
+                <input aria-label="1. Select child / children" value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Search student by name, roll or class…" className={`${inputCls} mb-2`} />
                 <div className="grid max-h-44 gap-1.5 overflow-y-auto rounded-xl border border-[#e3e7e7] bg-white p-2 sm:grid-cols-2">
                   {filteredStudents.map((s) => (
                     <label key={s._id} className={`flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs ${form.childIds.includes(s._id) ? 'bg-[#2a5cac]/10 font-bold text-[#2a5cac]' : 'hover:bg-[#f7f6f2]'}`}>

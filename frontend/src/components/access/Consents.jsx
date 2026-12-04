@@ -47,7 +47,7 @@ export default function Consents() {
 
       {view === 'register' && <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2"><label className="text-xs font-semibold" htmlFor="cpur">Show</label>
-          <select id="cpur" className={`${inputCls} !w-auto`} value={purpose} onChange={(e) => setPurpose(e.target.value)}><option value="">Every purpose</option>{(pur.data?.purposes || []).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></div>
+          <select aria-label="Show" id="cpur" className={`${inputCls} !w-auto`} value={purpose} onChange={(e) => setPurpose(e.target.value)}><option value="">Every purpose</option>{(pur.data?.purposes || []).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></div>
         <Card className="overflow-x-auto !p-0"><Loading g={list}>
           {(list.data?.consents || []).length === 0 ? <EmptyState title="Nothing recorded yet" text="Record a consent from a paper form, or ask parents to answer in their portal." /> : (
             <table className="w-full min-w-[720px] text-start text-sm"><tbody>{list.data.consents.map((c) => (
@@ -62,7 +62,7 @@ export default function Consents() {
 
       {view === 'pending' && <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2"><label className="text-xs font-semibold" htmlFor="ppur">Purpose</label>
-          <select id="ppur" className={`${inputCls} !w-auto`} value={purpose || 'photo_media'} onChange={(e) => setPurpose(e.target.value)}>{childPurposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></div>
+          <select aria-label="Purpose" id="ppur" className={`${inputCls} !w-auto`} value={purpose || 'photo_media'} onChange={(e) => setPurpose(e.target.value)}>{childPurposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></div>
         <Card className="!p-0"><Loading g={pend}>{(pend.data?.students || []).length === 0 ? <EmptyState title="Every child has an answer" /> : (
           <><p className="border-b border-[#e3e7e7] px-4 py-3 text-sm font-semibold">{pend.data.total} {pend.data.total === 1 ? 'child has' : 'children have'} not answered{pend.data.total > pend.data.students.length ? ` (first ${pend.data.students.length} shown)` : ''}</p>
             <ul className="divide-y divide-[#e3e7e7]/60">{pend.data.students.map((s) => (

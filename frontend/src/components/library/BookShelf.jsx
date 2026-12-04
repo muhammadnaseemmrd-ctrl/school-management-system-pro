@@ -74,7 +74,7 @@ export default function BookShelf() {
           className="flex items-center gap-1"
         >
           <label className="sr-only" htmlFor="book-search">Search in this folder</label>
-          <input id="book-search" className={`${inputCls} !w-48`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search here" />
+          <input aria-label="Search in this folder" id="book-search" className={`${inputCls} !w-48`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search here" />
           <button type="submit" className={btnGhost} aria-label="Search"><Search className="h-4 w-4" /></button>
         </form>
       </div>

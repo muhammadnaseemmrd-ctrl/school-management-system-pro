@@ -226,7 +226,7 @@ export default function SchoolRegistration() {
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">Admin Name *</label>
-                  <input
+                  <input aria-label="Admin Name"
                     type="text"
                     name="adminName"
                     value={formData.adminName}
@@ -240,7 +240,7 @@ export default function SchoolRegistration() {
               <>
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">School Name *</label>
-                  <input
+                  <input aria-label="School Name"
                     type="text"
                     name="schoolName"
                     value={formData.schoolName}
@@ -252,7 +252,7 @@ export default function SchoolRegistration() {
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">School Code *</label>
-                  <input
+                  <input aria-label="School Code"
                     type="text"
                     name="schoolCodeForMember"
                     value={formData.schoolCodeForMember}
@@ -264,7 +264,7 @@ export default function SchoolRegistration() {
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">Full Name *</label>
-                  <input
+                  <input aria-label="Full Name"
                     type="text"
                     name="name"
                     value={formData.name}
@@ -310,7 +310,7 @@ export default function SchoolRegistration() {
 
                 <div>
                   <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">Address</label>
-                  <input
+                  <input aria-label="Address"
                     type="text"
                     name="address"
                     value={formData.address}
@@ -337,7 +337,7 @@ export default function SchoolRegistration() {
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-semibold text-[#3b4a5c]">Province</label>
-                    <select
+                    <select aria-label="Province"
                       name="province"
                       value={formData.province}
                       onChange={handleChange}

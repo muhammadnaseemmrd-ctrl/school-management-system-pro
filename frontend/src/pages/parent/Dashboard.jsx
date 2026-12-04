@@ -169,7 +169,7 @@ const ParentDashboard = () => {
                     ) : (<>
                     {/* TODAY - the one thing a parent wants to know */}
                     <div className={`mx-5 mt-4 rounded-2xl px-5 py-4 text-white ${BANNER[c.today.status] || BANNER.None}`}>
-                      <p className="text-xs font-bold uppercase tracking-wide text-white/80">{t('Today')} · {fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                      <p className="text-xs font-bold uppercase tracking-wide text-white">{t('Today')} · {fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
                       <p className="mt-1 text-xl font-black leading-snug">{todaySentence(t, c.name.split(' ')[0], c.today.status === 'None' ? null : c.today.status, c.today.leftAt)}</p>
                       {c.today.remarks && <p className="mt-1 text-sm text-white/90">{c.today.remarks}</p>}
                     </div>

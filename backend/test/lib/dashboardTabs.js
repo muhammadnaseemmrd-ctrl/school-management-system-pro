@@ -38,7 +38,31 @@ const tabsFor = (role) => {
   return out;
 };
 
+// Two more views of the same file, because they answer different questions.
+//
+// RENDERS: the screens the dashboard can actually show, read from its own `activeTab === '...'`
+// branches. A menu group never appears there, so this separates real screens from containers.
+//
+// BY_LINK: the hashes the dashboard will accept when one arrives in the URL, read from its
+// hand-kept validTabs list. A screen in RENDERS but not in BY_LINK exists and cannot be linked to —
+// which is what happened when five teacher tabs were added in later passes and the list was not.
+const RENDERS = {};
+const BY_LINK = {};
+for (const role of Object.keys(FILE)) {
+  const p = path.join(PAGES, FILE[role]);
+  if (!fs.existsSync(p)) { RENDERS[role] = new Set(); BY_LINK[role] = null; continue; }
+  const src = fs.readFileSync(p, 'utf8');
+  RENDERS[role] = new Set([...src.matchAll(/(?:activeTab|activeSubTab|tab)\s*===\s*'([\w-]+)'/g)].map((m) => m[1]));
+  const v = src.match(/validTabs\s*=\s*\[([^\]]*)\]/);
+  BY_LINK[role] = v ? new Set([...v[1].matchAll(/'([\w-]+)'/g)].map((x) => x[1])) : null;   // null means every hash is accepted
+}
+
+const openableByLink = (role, tab) => {
+  if (!BY_LINK[role]) return (ALL[role] || new Set()).has(tab);
+  return BY_LINK[role].has(tab);
+};
+
 const ALL = {};
 for (const role of Object.keys(FILE)) ALL[role] = tabsFor(role);
 
-module.exports = { ALL, tabsFor, roles: Object.keys(FILE) };
+module.exports = { ALL, RENDERS, BY_LINK, openableByLink, tabsFor, roles: Object.keys(FILE) };

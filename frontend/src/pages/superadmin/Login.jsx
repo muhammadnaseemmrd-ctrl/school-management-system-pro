@@ -50,7 +50,7 @@ const SuperAdminLogin = () => {
         <form onSubmit={submit} className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-bold text-[#c9d6ea]">Email</label>
-            <input type="email" required autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
+            <input aria-label="Email" type="email" required autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
               className="w-full rounded-xl border border-[#2b3a4d] bg-[#111b27] px-4 py-3 text-sm text-white outline-none focus:border-[#b86650]" />
           </div>
           <div>

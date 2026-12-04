@@ -3142,7 +3142,7 @@ const AdminDashboard = () => {
                     {/* Total annual fee */}
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Annual Total Fee (Rs ) *</label>
-                      <input
+                      <input aria-label="Annual Total Fee (Rs )"
                         type="number"
                         min="1"
                         value={feeForm.totalAmount}
@@ -3156,7 +3156,7 @@ const AdminDashboard = () => {
                     {/* Total months */}
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Total Billing Months</label>
-                      <input
+                      <input aria-label="Total Billing Months"
                         type="number"
                         min="1"
                         max="12"
@@ -3169,7 +3169,7 @@ const AdminDashboard = () => {
                     {/* Total Installments */}
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Total Fee Installments (Terms) *</label>
-                      <input
+                      <input aria-label="Total Fee Installments (Terms)"
                         type="number"
                         min="1"
                         max="12"
@@ -3183,7 +3183,7 @@ const AdminDashboard = () => {
                     {/* Academic Year */}
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Academic Year *</label>
-                      <input
+                      <input aria-label="Academic Year"
                         type="text"
                         value={feeForm.academicYear}
                         onChange={e => setFeeForm(prev => ({ ...prev, academicYear: e.target.value }))}
@@ -3244,7 +3244,7 @@ const AdminDashboard = () => {
                   <form onSubmit={handleSubjectSubmit} className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Subject Name *</label>
-                      <input
+                      <input aria-label="Subject Name"
                         type="text"
                         required
                         placeholder="E.g., Mathematics"
@@ -3257,7 +3257,7 @@ const AdminDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Subject Code *</label>
-                        <input
+                        <input aria-label="Subject Code"
                           type="text"
                           required
                           placeholder="E.g., MATH101"
@@ -3269,7 +3269,7 @@ const AdminDashboard = () => {
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Max Marks *</label>
-                          <input
+                          <input aria-label="Max Marks"
                             type="number"
                             required
                             min="1"
@@ -3280,7 +3280,7 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Passing *</label>
-                          <input
+                          <input aria-label="Passing"
                             type="number"
                             required
                             min="0"
@@ -3467,7 +3467,7 @@ const AdminDashboard = () => {
                   <form onSubmit={handleExamSubmit} className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Assessment / Exam Name *</label>
-                      <input
+                      <input aria-label="Assessment / Exam Name"
                         type="text"
                         required
                         placeholder="E.g., Term 1 Examination"
@@ -3538,7 +3538,7 @@ const AdminDashboard = () => {
                     ) : (
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Standard (Read-only during edit)</label>
-                        <input
+                        <input aria-label="Standard (Read-only during edit)"
                           type="text"
                           disabled
                           value={examForm.standards?.[0] ? `Standard ${examForm.standards[0]}` : 'N/A'}
@@ -3551,7 +3551,7 @@ const AdminDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Exam Date *</label>
-                      <input
+                      <input aria-label="Exam Date"
                         type="date"
                         required
                         value={examForm.date}
@@ -3563,7 +3563,7 @@ const AdminDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Maximum Marks *</label>
-                        <input
+                        <input aria-label="Maximum Marks"
                           type="number"
                           required
                           min="1"
@@ -3574,7 +3574,7 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Passing Marks *</label>
-                        <input
+                        <input aria-label="Passing Marks"
                           type="number"
                           required
                           min="0"
@@ -3754,7 +3754,7 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Revert Message / Resolution Details *</label>
-                          <textarea
+                          <textarea aria-label="Revert Message / Resolution Details"
                             required
                             value={revertMessage}
                             onChange={(e) => setRevertMessage(e.target.value)}
@@ -3867,7 +3867,7 @@ const AdminDashboard = () => {
                   <form onSubmit={handleNoticeSubmit} className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Notice Title *</label>
-                      <input
+                      <input aria-label="Notice Title"
                         type="text"
                         required
                         placeholder="E.g., Sports Day Schedule Announcement"
@@ -3880,7 +3880,7 @@ const AdminDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Notice Category *</label>
-                        <select
+                        <select aria-label="Notice Category"
                           value={noticeForm.category}
                           onChange={(e) => setNoticeForm({ ...noticeForm, category: e.target.value })}
                           className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"
@@ -3894,7 +3894,7 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Target Audience *</label>
-                        <select
+                        <select aria-label="Target Audience"
                           value={noticeForm.targetAudience}
                           onChange={(e) => setNoticeForm({ ...noticeForm, targetAudience: e.target.value })}
                           className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"
@@ -3909,7 +3909,7 @@ const AdminDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Priority *</label>
-                        <select
+                        <select aria-label="Priority"
                           value={noticeForm.priority}
                           onChange={(e) => setNoticeForm({ ...noticeForm, priority: e.target.value })}
                           className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"
@@ -3933,7 +3933,7 @@ const AdminDashboard = () => {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Attach PDF or Document</label>
-                        <input
+                        <input aria-label="Attach PDF or Document"
                           type="file"
                           onChange={handleNoticeFileUpload}
                           className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91] cursor-pointer"
@@ -3947,7 +3947,7 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Visibility Duration (Days)</label>
-                        <input
+                        <input aria-label="Visibility Duration (Days)"
                           type="number"
                           min="0"
                           value={noticeForm.visibleDays}
@@ -3961,7 +3961,7 @@ const AdminDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Notice Content *</label>
-                      <textarea
+                      <textarea aria-label="Notice Content"
                         required
                         rows={4}
                         placeholder="Write the details here..."
@@ -4123,7 +4123,7 @@ const AdminDashboard = () => {
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-[#3b4a5c] mb-1">School Start Time</label>
-                            <input
+                            <input aria-label="School Start Time"
                               type="time"
                               required
                               value={timetableConfig.schoolStartTime}
@@ -4133,7 +4133,7 @@ const AdminDashboard = () => {
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-[#3b4a5c] mb-1">School End Time</label>
-                            <input
+                            <input aria-label="School End Time"
                               type="time"
                               required
                               value={timetableConfig.schoolEndTime}
@@ -4146,7 +4146,7 @@ const AdminDashboard = () => {
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Lecture Duration (mins)</label>
-                            <input
+                            <input aria-label="Lecture Duration (mins)"
                               type="number"
                               required
                               min="10"
@@ -4158,7 +4158,7 @@ const AdminDashboard = () => {
                           </div>
                           <div>
                             <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Academic Year</label>
-                            <input
+                            <input aria-label="Academic Year"
                               type="text"
                               required
                               value={timetableConfig.academicYear}
@@ -4673,7 +4673,7 @@ const AdminDashboard = () => {
 
                         <div className="space-y-1">
                           <label className="text-xs font-bold text-[#3b4a5c]">Subject</label>
-                          <select
+                          <select aria-label="Subject"
                             value={ttEditCell.subjectId}
                             onChange={(e) => pickTimetableSubject(e.target.value)}
                             className="w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm font-semibold text-[#1b2837] outline-none focus:border-[#2a5cac]"
@@ -4685,7 +4685,7 @@ const AdminDashboard = () => {
 
                         <div className="space-y-1">
                           <label className="text-xs font-bold text-[#3b4a5c]">Teacher</label>
-                          <select
+                          <select aria-label="Teacher"
                             value={ttEditCell.teacherId}
                             onChange={(e) => setTtEditCell({ ...ttEditCell, teacherId: e.target.value, clash: null })}
                             className="w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm font-semibold text-[#1b2837] outline-none focus:border-[#2a5cac]"
@@ -4812,27 +4812,27 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Full Name (Display Name) *</label>
-                      <input type="text" required value={teacherForm.name} onChange={(e) => setTeacherForm({...teacherForm, name: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Full Name (Display Name)" type="text" required value={teacherForm.name} onChange={(e) => setTeacherForm({...teacherForm, name: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Employee ID / Staff Code</label>
-                      <input type="text" value={teacherForm.employeeId} onChange={(e) => setTeacherForm({...teacherForm, employeeId: e.target.value, staffCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Employee ID / Staff Code" type="text" value={teacherForm.employeeId} onChange={(e) => setTeacherForm({...teacherForm, employeeId: e.target.value, staffCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">First Name</label>
-                      <input type="text" value={teacherForm.firstName} onChange={(e) => setTeacherForm({...teacherForm, firstName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="First Name" type="text" value={teacherForm.firstName} onChange={(e) => setTeacherForm({...teacherForm, firstName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Middle Name</label>
-                      <input type="text" value={teacherForm.middleName} onChange={(e) => setTeacherForm({...teacherForm, middleName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Middle Name" type="text" value={teacherForm.middleName} onChange={(e) => setTeacherForm({...teacherForm, middleName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Last Name</label>
-                      <input type="text" value={teacherForm.lastName} onChange={(e) => setTeacherForm({...teacherForm, lastName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Last Name" type="text" value={teacherForm.lastName} onChange={(e) => setTeacherForm({...teacherForm, lastName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Gender</label>
-                      <select value={teacherForm.gender} onChange={(e) => setTeacherForm({...teacherForm, gender: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Gender" value={teacherForm.gender} onChange={(e) => setTeacherForm({...teacherForm, gender: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Male</option>
                         <option>Female</option>
                         <option>Other</option>
@@ -4840,27 +4840,27 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Date of Birth</label>
-                      <input type="date" value={teacherForm.dateOfBirth} onChange={(e) => setTeacherForm({...teacherForm, dateOfBirth: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Date of Birth" type="date" value={teacherForm.dateOfBirth} onChange={(e) => setTeacherForm({...teacherForm, dateOfBirth: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Blood Group</label>
-                      <input type="text" placeholder="e.g. O+" value={teacherForm.bloodGroup} onChange={(e) => setTeacherForm({...teacherForm, bloodGroup: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Blood Group" type="text" placeholder="e.g. O+" value={teacherForm.bloodGroup} onChange={(e) => setTeacherForm({...teacherForm, bloodGroup: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">B-Form / CNIC No. (Optional)</label>
-                      <input type="text" value={teacherForm.cnicNumber} onChange={(e) => setTeacherForm({...teacherForm, cnicNumber: e.target.value})} placeholder="35202-1234567-1" maxLength={15} inputMode="numeric" className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="B-Form / CNIC No." type="text" value={teacherForm.cnicNumber} onChange={(e) => setTeacherForm({...teacherForm, cnicNumber: e.target.value})} placeholder="35202-1234567-1" maxLength={15} inputMode="numeric" className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">NTN (Optional)</label>
-                      <input type="text" value={teacherForm.ntnNumber} onChange={(e) => setTeacherForm({...teacherForm, ntnNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="NTN" type="text" value={teacherForm.ntnNumber} onChange={(e) => setTeacherForm({...teacherForm, ntnNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Nationality</label>
-                      <input type="text" value={teacherForm.nationality} onChange={(e) => setTeacherForm({...teacherForm, nationality: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Nationality" type="text" value={teacherForm.nationality} onChange={(e) => setTeacherForm({...teacherForm, nationality: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Marital Status</label>
-                      <select value={teacherForm.maritalStatus} onChange={(e) => setTeacherForm({...teacherForm, maritalStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Marital Status" value={teacherForm.maritalStatus} onChange={(e) => setTeacherForm({...teacherForm, maritalStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Single</option>
                         <option>Married</option>
                         <option>Divorced</option>
@@ -4872,11 +4872,11 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Email / Username *</label>
-                      <input type="email" required value={teacherForm.email} onChange={(e) => setTeacherForm({...teacherForm, email: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Email / Username" type="email" required value={teacherForm.email} onChange={(e) => setTeacherForm({...teacherForm, email: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Password *</label>
-                      <input type="password" required={!editingTeacherId} placeholder={editingTeacherId ? "Leave blank to keep current" : "At least 6 characters"} value={teacherForm.password} onChange={(e) => setTeacherForm({...teacherForm, password: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Password" type="password" required={!editingTeacherId} placeholder={editingTeacherId ? "Leave blank to keep current" : "At least 6 characters"} value={teacherForm.password} onChange={(e) => setTeacherForm({...teacherForm, password: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       <div className="mt-1.5 space-y-1 text-[10px]">
                         <p className="font-semibold text-[#3b4a5c]">Password requirements:</p>
                         <div className="grid grid-cols-2 gap-1 mt-0.5">
@@ -4907,35 +4907,35 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mobile Number *</label>
-                      <input type="tel" required value={teacherForm.phone} onChange={(e) => setTeacherForm({...teacherForm, phone: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Mobile Number" type="tel" required value={teacherForm.phone} onChange={(e) => setTeacherForm({...teacherForm, phone: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Alternate Mobile Number</label>
-                      <input type="tel" value={teacherForm.alternateMobileNumber} onChange={(e) => setTeacherForm({...teacherForm, alternateMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Alternate Mobile Number" type="tel" value={teacherForm.alternateMobileNumber} onChange={(e) => setTeacherForm({...teacherForm, alternateMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Emergency Contact Number</label>
-                      <input type="tel" value={teacherForm.emergencyContactNumber} onChange={(e) => setTeacherForm({...teacherForm, emergencyContactNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Emergency Contact Number" type="tel" value={teacherForm.emergencyContactNumber} onChange={(e) => setTeacherForm({...teacherForm, emergencyContactNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Postal Code</label>
-                      <input type="text" value={teacherForm.postalCode} onChange={(e) => setTeacherForm({...teacherForm, postalCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Postal Code" type="text" value={teacherForm.postalCode} onChange={(e) => setTeacherForm({...teacherForm, postalCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Current Address</label>
-                      <textarea value={teacherForm.currentAddress} onChange={(e) => setTeacherForm({...teacherForm, currentAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none h-16" />
+                      <textarea aria-label="Current Address" value={teacherForm.currentAddress} onChange={(e) => setTeacherForm({...teacherForm, currentAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none h-16" />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Permanent Address</label>
-                      <textarea value={teacherForm.permanentAddress} onChange={(e) => setTeacherForm({...teacherForm, permanentAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none h-16" />
+                      <textarea aria-label="Permanent Address" value={teacherForm.permanentAddress} onChange={(e) => setTeacherForm({...teacherForm, permanentAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none h-16" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">City</label>
-                      <input type="text" value={teacherForm.city} onChange={(e) => setTeacherForm({...teacherForm, city: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="City" type="text" value={teacherForm.city} onChange={(e) => setTeacherForm({...teacherForm, city: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Province</label>
-                      <select value={teacherForm.province || ''} onChange={(e) => setTeacherForm({...teacherForm, province: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"><option value="">Select province</option>{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+                      <select aria-label="Province" value={teacherForm.province || ''} onChange={(e) => setTeacherForm({...teacherForm, province: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"><option value="">Select province</option>{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
                     </div>
                   </div>
                 )}
@@ -4945,19 +4945,19 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Designation</label>
-                      <input type="text" placeholder="e.g. Senior Lecturer" value={teacherForm.designation} onChange={(e) => setTeacherForm({...teacherForm, designation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Designation" type="text" placeholder="e.g. Senior Lecturer" value={teacherForm.designation} onChange={(e) => setTeacherForm({...teacherForm, designation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Department</label>
-                      <input type="text" placeholder="e.g. Mathematics" value={teacherForm.department} onChange={(e) => setTeacherForm({...teacherForm, department: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Department" type="text" placeholder="e.g. Mathematics" value={teacherForm.department} onChange={(e) => setTeacherForm({...teacherForm, department: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Joining Date</label>
-                      <input type="date" value={teacherForm.joiningDate} onChange={(e) => setTeacherForm({...teacherForm, joiningDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Joining Date" type="date" value={teacherForm.joiningDate} onChange={(e) => setTeacherForm({...teacherForm, joiningDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Employment Type</label>
-                      <select value={teacherForm.employmentType} onChange={(e) => setTeacherForm({...teacherForm, employmentType: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Employment Type" value={teacherForm.employmentType} onChange={(e) => setTeacherForm({...teacherForm, employmentType: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Full-Time</option>
                         <option>Part-Time</option>
                         <option>Contract</option>
@@ -4965,15 +4965,15 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Experience (Years)</label>
-                      <input type="number" value={teacherForm.experience} onChange={(e) => setTeacherForm({...teacherForm, experience: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Experience (Years)" type="number" value={teacherForm.experience} onChange={(e) => setTeacherForm({...teacherForm, experience: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Previous School</label>
-                      <input type="text" value={teacherForm.previousSchool} onChange={(e) => setTeacherForm({...teacherForm, previousSchool: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Previous School" type="text" value={teacherForm.previousSchool} onChange={(e) => setTeacherForm({...teacherForm, previousSchool: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Employee Status</label>
-                      <select value={teacherForm.employeeStatus} onChange={(e) => setTeacherForm({...teacherForm, employeeStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Employee Status" value={teacherForm.employeeStatus} onChange={(e) => setTeacherForm({...teacherForm, employeeStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Active</option>
                         <option>On Leave</option>
                         <option>Resigned</option>
@@ -4982,7 +4982,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Reporting To</label>
-                      <input type="text" placeholder="e.g. Principal" value={teacherForm.reportingTo} onChange={(e) => setTeacherForm({...teacherForm, reportingTo: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Reporting To" type="text" placeholder="e.g. Principal" value={teacherForm.reportingTo} onChange={(e) => setTeacherForm({...teacherForm, reportingTo: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div className="border-t border-[#e3e7e7] col-span-2 pt-4">
                       <h4 className="text-sm font-bold text-[#1b2837] mb-3">Class Teacher Assignment</h4>
@@ -4998,7 +4998,7 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Standard *</label>
-                          <select
+                          <select aria-label="Standard"
                             required
                             value={teacherForm.classTeacherStandard || ''}
                             onChange={(e) => {
@@ -5020,7 +5020,7 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Division *</label>
-                          <select
+                          <select aria-label="Division"
                             required
                             disabled={!teacherForm.classTeacherStandard}
                             value={teacherForm.classTeacherDivision || ''}
@@ -5124,43 +5124,43 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Basic Salary</label>
-                      <input type="number" value={teacherForm.basicSalary} onChange={(e) => setTeacherForm({...teacherForm, basicSalary: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Basic Salary" type="number" value={teacherForm.basicSalary} onChange={(e) => setTeacherForm({...teacherForm, basicSalary: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">HRA</label>
-                      <input type="number" value={teacherForm.hra} onChange={(e) => setTeacherForm({...teacherForm, hra: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="HRA" type="number" value={teacherForm.hra} onChange={(e) => setTeacherForm({...teacherForm, hra: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">DA</label>
-                      <input type="number" value={teacherForm.da} onChange={(e) => setTeacherForm({...teacherForm, da: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="DA" type="number" value={teacherForm.da} onChange={(e) => setTeacherForm({...teacherForm, da: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Other Allowances</label>
-                      <input type="number" value={teacherForm.otherAllowances} onChange={(e) => setTeacherForm({...teacherForm, otherAllowances: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Other Allowances" type="number" value={teacherForm.otherAllowances} onChange={(e) => setTeacherForm({...teacherForm, otherAllowances: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Deductions</label>
-                      <input type="number" value={teacherForm.deductions} onChange={(e) => setTeacherForm({...teacherForm, deductions: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Deductions" type="number" value={teacherForm.deductions} onChange={(e) => setTeacherForm({...teacherForm, deductions: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">PF</label>
-                      <input type="number" value={teacherForm.pf} onChange={(e) => setTeacherForm({...teacherForm, pf: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="PF" type="number" value={teacherForm.pf} onChange={(e) => setTeacherForm({...teacherForm, pf: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Tax</label>
-                      <input type="number" value={teacherForm.tax} onChange={(e) => setTeacherForm({...teacherForm, tax: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Tax" type="number" value={teacherForm.tax} onChange={(e) => setTeacherForm({...teacherForm, tax: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Bank Name</label>
-                      <input type="text" value={teacherForm.bankName} onChange={(e) => setTeacherForm({...teacherForm, bankName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Bank Name" type="text" value={teacherForm.bankName} onChange={(e) => setTeacherForm({...teacherForm, bankName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Account Number</label>
-                      <input type="text" value={teacherForm.accountNumber} onChange={(e) => setTeacherForm({...teacherForm, accountNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Account Number" type="text" value={teacherForm.accountNumber} onChange={(e) => setTeacherForm({...teacherForm, accountNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">IFSC Code</label>
-                      <input type="text" value={teacherForm.ifscCode} onChange={(e) => setTeacherForm({...teacherForm, ifscCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="IFSC Code" type="text" value={teacherForm.ifscCode} onChange={(e) => setTeacherForm({...teacherForm, ifscCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                   </div>
                 )}
@@ -5170,7 +5170,7 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">CNIC Copy (PDF / Image)</label>
-                      <input 
+                      <input aria-label="CNIC Copy (PDF / Image)" 
                         type="file" 
                         onChange={(e) => handleFileUpload(e, 'docCnicCopy')} 
                         className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91]" 
@@ -5184,7 +5184,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">NTN Certificate (PDF / Image)</label>
-                      <input 
+                      <input aria-label="NTN Certificate (PDF / Image)" 
                         type="file" 
                         onChange={(e) => handleFileUpload(e, 'docNtnCertificate')} 
                         className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91]" 
@@ -5198,7 +5198,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Degree Certificates (PDF / Image)</label>
-                      <input 
+                      <input aria-label="Degree Certificates (PDF / Image)" 
                         type="file" 
                         onChange={(e) => handleFileUpload(e, 'docDegreeCertificates')} 
                         className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91]" 
@@ -5212,7 +5212,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Resume (PDF / DOC)</label>
-                      <input 
+                      <input aria-label="Resume (PDF / DOC)" 
                         type="file" 
                         onChange={(e) => handleFileUpload(e, 'docResume')} 
                         className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91]" 
@@ -5587,31 +5587,31 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Full Display Name *</label>
-                      <input type="text" required value={studentForm.name} onChange={(e) => setStudentForm({...studentForm, name: e.target.value, fullName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Full Display Name" type="text" required value={studentForm.name} onChange={(e) => setStudentForm({...studentForm, name: e.target.value, fullName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Admission Number</label>
-                      <input type="text" value={studentForm.admissionNumber || ''} onChange={(e) => setStudentForm({...studentForm, admissionNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Admission Number" type="text" value={studentForm.admissionNumber || ''} onChange={(e) => setStudentForm({...studentForm, admissionNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Roll Number</label>
-                      <input type="text" value={studentForm.rollNumber} onChange={(e) => setStudentForm({...studentForm, rollNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Roll Number" type="text" value={studentForm.rollNumber} onChange={(e) => setStudentForm({...studentForm, rollNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">First Name</label>
-                      <input type="text" value={studentForm.firstName || ''} onChange={(e) => setStudentForm({...studentForm, firstName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="First Name" type="text" value={studentForm.firstName || ''} onChange={(e) => setStudentForm({...studentForm, firstName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Middle Name</label>
-                      <input type="text" value={studentForm.middleName || ''} onChange={(e) => setStudentForm({...studentForm, middleName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Middle Name" type="text" value={studentForm.middleName || ''} onChange={(e) => setStudentForm({...studentForm, middleName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Last Name</label>
-                      <input type="text" value={studentForm.lastName || ''} onChange={(e) => setStudentForm({...studentForm, lastName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Last Name" type="text" value={studentForm.lastName || ''} onChange={(e) => setStudentForm({...studentForm, lastName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Gender</label>
-                      <select value={studentForm.gender} onChange={(e) => setStudentForm({...studentForm, gender: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Gender" value={studentForm.gender} onChange={(e) => setStudentForm({...studentForm, gender: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Male</option>
                         <option>Female</option>
                         <option>Other</option>
@@ -5619,31 +5619,31 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Date of Birth</label>
-                      <input type="date" value={studentForm.dateOfBirth || ''} onChange={(e) => setStudentForm({...studentForm, dateOfBirth: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Date of Birth" type="date" value={studentForm.dateOfBirth || ''} onChange={(e) => setStudentForm({...studentForm, dateOfBirth: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Blood Group</label>
-                      <input type="text" value={studentForm.bloodGroup || ''} onChange={(e) => setStudentForm({...studentForm, bloodGroup: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. O+" />
+                      <input aria-label="Blood Group" type="text" value={studentForm.bloodGroup || ''} onChange={(e) => setStudentForm({...studentForm, bloodGroup: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. O+" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">B-Form / CNIC No. (Optional)</label>
-                      <input type="text" value={studentForm.cnicNumber || ''} onChange={(e) => setStudentForm({...studentForm, cnicNumber: e.target.value})} placeholder="35202-1234567-1" maxLength={15} inputMode="numeric" className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="B-Form / CNIC No." type="text" value={studentForm.cnicNumber || ''} onChange={(e) => setStudentForm({...studentForm, cnicNumber: e.target.value})} placeholder="35202-1234567-1" maxLength={15} inputMode="numeric" className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Nationality</label>
-                      <input type="text" value={studentForm.nationality || ''} onChange={(e) => setStudentForm({...studentForm, nationality: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Nationality" type="text" value={studentForm.nationality || ''} onChange={(e) => setStudentForm({...studentForm, nationality: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Religion (Optional)</label>
-                      <input type="text" value={studentForm.religion || ''} onChange={(e) => setStudentForm({...studentForm, religion: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Religion" type="text" value={studentForm.religion || ''} onChange={(e) => setStudentForm({...studentForm, religion: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mother Language (Optional)</label>
-                      <input type="text" value={studentForm.motherTongue || ''} onChange={(e) => setStudentForm({...studentForm, motherTongue: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Mother Language" type="text" value={studentForm.motherTongue || ''} onChange={(e) => setStudentForm({...studentForm, motherTongue: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Student Photo (PDF / Image)</label>
-                      <input 
+                      <input aria-label="Student Photo (PDF / Image)" 
                         type="file" 
                         onChange={(e) => handleFileUpload(e, 'photo', 'student')} 
                         className="w-full text-xs text-[#3b4a5c] file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#2a5cac] file:text-white hover:file:bg-[#234c91]" 
@@ -5663,39 +5663,39 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mobile Number</label>
-                      <input type="tel" value={studentForm.mobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, mobileNumber: e.target.value, phone: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Mobile Number" type="tel" value={studentForm.mobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, mobileNumber: e.target.value, phone: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Alternate Mobile Number</label>
-                      <input type="tel" value={studentForm.alternateMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, alternateMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Alternate Mobile Number" type="tel" value={studentForm.alternateMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, alternateMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Email Address</label>
-                      <input type="email" value={studentForm.emailAddress || ''} onChange={(e) => setStudentForm({...studentForm, emailAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Email Address" type="email" value={studentForm.emailAddress || ''} onChange={(e) => setStudentForm({...studentForm, emailAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">City</label>
-                      <input type="text" value={studentForm.city || ''} onChange={(e) => setStudentForm({...studentForm, city: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="City" type="text" value={studentForm.city || ''} onChange={(e) => setStudentForm({...studentForm, city: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Province</label>
-                      <select value={studentForm.province || ''} onChange={(e) => setStudentForm({...studentForm, province: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"><option value="">Select province</option>{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+                      <select aria-label="Province" value={studentForm.province || ''} onChange={(e) => setStudentForm({...studentForm, province: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none"><option value="">Select province</option>{PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Country</label>
-                      <input type="text" value={studentForm.country || ''} onChange={(e) => setStudentForm({...studentForm, country: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Country" type="text" value={studentForm.country || ''} onChange={(e) => setStudentForm({...studentForm, country: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Postal Code</label>
-                      <input type="text" value={studentForm.postalCode || ''} onChange={(e) => setStudentForm({...studentForm, postalCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Postal Code" type="text" value={studentForm.postalCode || ''} onChange={(e) => setStudentForm({...studentForm, postalCode: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Current Address</label>
-                      <textarea value={studentForm.currentAddress || ''} onChange={(e) => setStudentForm({...studentForm, currentAddress: e.target.value})} rows={2} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <textarea aria-label="Current Address" value={studentForm.currentAddress || ''} onChange={(e) => setStudentForm({...studentForm, currentAddress: e.target.value})} rows={2} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Permanent Address</label>
-                      <textarea value={studentForm.permanentAddress || ''} onChange={(e) => setStudentForm({...studentForm, permanentAddress: e.target.value})} rows={2} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <textarea aria-label="Permanent Address" value={studentForm.permanentAddress || ''} onChange={(e) => setStudentForm({...studentForm, permanentAddress: e.target.value})} rows={2} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                   </div>
                 )}
@@ -5707,19 +5707,19 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Father Details</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Father Name</label>
-                        <input type="text" value={studentForm.fatherName || ''} onChange={(e) => setStudentForm({...studentForm, fatherName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Father Name" type="text" value={studentForm.fatherName || ''} onChange={(e) => setStudentForm({...studentForm, fatherName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Occupation</label>
-                        <input type="text" value={studentForm.fatherOccupation || ''} onChange={(e) => setStudentForm({...studentForm, fatherOccupation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Occupation" type="text" value={studentForm.fatherOccupation || ''} onChange={(e) => setStudentForm({...studentForm, fatherOccupation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mobile Number</label>
-                        <input type="tel" value={studentForm.fatherMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, fatherMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Mobile Number" type="tel" value={studentForm.fatherMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, fatherMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Email</label>
-                        <input type="email" value={studentForm.fatherEmail || ''} onChange={(e) => setStudentForm({...studentForm, fatherEmail: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Email" type="email" value={studentForm.fatherEmail || ''} onChange={(e) => setStudentForm({...studentForm, fatherEmail: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                     </div>
 
@@ -5727,19 +5727,19 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Mother Details</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mother Name</label>
-                        <input type="text" value={studentForm.motherName || ''} onChange={(e) => setStudentForm({...studentForm, motherName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Mother Name" type="text" value={studentForm.motherName || ''} onChange={(e) => setStudentForm({...studentForm, motherName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Occupation</label>
-                        <input type="text" value={studentForm.motherOccupation || ''} onChange={(e) => setStudentForm({...studentForm, motherOccupation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Occupation" type="text" value={studentForm.motherOccupation || ''} onChange={(e) => setStudentForm({...studentForm, motherOccupation: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mobile Number</label>
-                        <input type="tel" value={studentForm.motherMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, motherMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Mobile Number" type="tel" value={studentForm.motherMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, motherMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Email</label>
-                        <input type="email" value={studentForm.motherEmail || ''} onChange={(e) => setStudentForm({...studentForm, motherEmail: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Email" type="email" value={studentForm.motherEmail || ''} onChange={(e) => setStudentForm({...studentForm, motherEmail: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                     </div>
 
@@ -5747,19 +5747,19 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Guardian Details (If different)</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Guardian Name</label>
-                        <input type="text" value={studentForm.guardianName || ''} onChange={(e) => setStudentForm({...studentForm, guardianName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Guardian Name" type="text" value={studentForm.guardianName || ''} onChange={(e) => setStudentForm({...studentForm, guardianName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Relationship</label>
-                        <input type="text" value={studentForm.guardianRelationship || ''} onChange={(e) => setStudentForm({...studentForm, guardianRelationship: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Relationship" type="text" value={studentForm.guardianRelationship || ''} onChange={(e) => setStudentForm({...studentForm, guardianRelationship: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Mobile Number</label>
-                        <input type="tel" value={studentForm.guardianMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, guardianMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Mobile Number" type="tel" value={studentForm.guardianMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, guardianMobileNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Address</label>
-                        <input type="text" value={studentForm.guardianAddress || ''} onChange={(e) => setStudentForm({...studentForm, guardianAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Address" type="text" value={studentForm.guardianAddress || ''} onChange={(e) => setStudentForm({...studentForm, guardianAddress: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                     </div>
                   </div>
@@ -5770,7 +5770,7 @@ const AdminDashboard = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Standard / Class *</label>
-                      <select
+                      <select aria-label="Standard / Class"
                         required
                         value={studentForm.classStandard || ''}
                         onChange={(e) => setStudentForm({ ...studentForm, classStandard: e.target.value, classDivision: '' })}
@@ -5784,7 +5784,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Division / Section *</label>
-                      <select
+                      <select aria-label="Division / Section"
                         required
                         disabled={!studentForm.classStandard}
                         value={studentForm.classDivision || ''}
@@ -5804,23 +5804,23 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">House (e.g. Red / Blue)</label>
-                      <input type="text" value={studentForm.house || ''} onChange={(e) => setStudentForm({...studentForm, house: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="House (e.g. Red / Blue)" type="text" value={studentForm.house || ''} onChange={(e) => setStudentForm({...studentForm, house: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Academic Year</label>
-                      <input type="text" value={studentForm.academicYear || ''} onChange={(e) => setStudentForm({...studentForm, academicYear: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. 2026-2027" />
+                      <input aria-label="Academic Year" type="text" value={studentForm.academicYear || ''} onChange={(e) => setStudentForm({...studentForm, academicYear: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. 2026-2027" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Admission Date</label>
-                      <input type="date" value={studentForm.admissionDate || ''} onChange={(e) => setStudentForm({...studentForm, admissionDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Admission Date" type="date" value={studentForm.admissionDate || ''} onChange={(e) => setStudentForm({...studentForm, admissionDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Previous School (Type prev name or Fresh)</label>
-                      <input type="text" value={studentForm.previousSchool || ''} onChange={(e) => setStudentForm({...studentForm, previousSchool: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Previous School (Type prev name or Fresh)" type="text" value={studentForm.previousSchool || ''} onChange={(e) => setStudentForm({...studentForm, previousSchool: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Student Status</label>
-                      <select value={studentForm.studentStatus} onChange={(e) => setStudentForm({...studentForm, studentStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                      <select aria-label="Student Status" value={studentForm.studentStatus} onChange={(e) => setStudentForm({...studentForm, studentStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                         <option>Active</option>
                         <option>Graduated</option>
                         <option>Transferred</option>
@@ -5829,7 +5829,7 @@ const AdminDashboard = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Medium</label>
-                      <input type="text" value={studentForm.medium || ''} onChange={(e) => setStudentForm({...studentForm, medium: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                      <input aria-label="Medium" type="text" value={studentForm.medium || ''} onChange={(e) => setStudentForm({...studentForm, medium: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                     </div>
 
                     <div className="col-span-2">
@@ -5871,37 +5871,37 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Health Information</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Allergies</label>
-                        <input type="text" value={studentForm.allergies || ''} onChange={(e) => setStudentForm({...studentForm, allergies: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Allergies" type="text" value={studentForm.allergies || ''} onChange={(e) => setStudentForm({...studentForm, allergies: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Medical Conditions</label>
-                        <input type="text" value={studentForm.medicalConditions || ''} onChange={(e) => setStudentForm({...studentForm, medicalConditions: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Medical Conditions" type="text" value={studentForm.medicalConditions || ''} onChange={(e) => setStudentForm({...studentForm, medicalConditions: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Disability</label>
-                        <input type="text" value={studentForm.disability || ''} onChange={(e) => setStudentForm({...studentForm, disability: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Disability" type="text" value={studentForm.disability || ''} onChange={(e) => setStudentForm({...studentForm, disability: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Doctor Name</label>
-                        <input type="text" value={studentForm.doctorName || ''} onChange={(e) => setStudentForm({...studentForm, doctorName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Doctor Name" type="text" value={studentForm.doctorName || ''} onChange={(e) => setStudentForm({...studentForm, doctorName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div className="col-span-2">
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Medical Notes</label>
-                        <input type="text" value={studentForm.medicalNotes || ''} onChange={(e) => setStudentForm({...studentForm, medicalNotes: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Medical Notes" type="text" value={studentForm.medicalNotes || ''} onChange={(e) => setStudentForm({...studentForm, medicalNotes: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div className="col-span-2 grid gap-3 sm:grid-cols-3 bg-[#f7f6f2]/50 p-3 rounded-xl border border-[#e3e7e7]/60">
                         <h5 className="col-span-3 text-xs font-bold text-[#2a5cac]">Emergency Contact Details</h5>
                         <div>
                           <label className="block text-xs text-[#3b4a5c] mb-1">Contact Name</label>
-                          <input type="text" value={studentForm.emergencyContactName || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactName: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
+                          <input aria-label="Contact Name" type="text" value={studentForm.emergencyContactName || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactName: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
                         </div>
                         <div>
                           <label className="block text-xs text-[#3b4a5c] mb-1">Relationship</label>
-                          <input type="text" value={studentForm.emergencyContactRelationship || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactRelationship: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
+                          <input aria-label="Relationship" type="text" value={studentForm.emergencyContactRelationship || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactRelationship: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
                         </div>
                         <div>
                           <label className="block text-xs text-[#3b4a5c] mb-1">Mobile Number</label>
-                          <input type="tel" value={studentForm.emergencyContactMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactMobileNumber: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
+                          <input aria-label="Mobile Number" type="tel" value={studentForm.emergencyContactMobileNumber || ''} onChange={(e) => setStudentForm({...studentForm, emergencyContactMobileNumber: e.target.value})} className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 text-xs outline-none" />
                         </div>
                       </div>
                     </div>
@@ -5910,30 +5910,30 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Transport / School Bus</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Uses School Bus?</label>
-                        <select value={studentForm.usesSchoolBus} onChange={(e) => setStudentForm({...studentForm, usesSchoolBus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                        <select aria-label="Uses School Bus?" value={studentForm.usesSchoolBus} onChange={(e) => setStudentForm({...studentForm, usesSchoolBus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                           <option>No</option>
                           <option>Yes</option>
                         </select>
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Bus Route</label>
-                        <input type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busRoute || ''} onChange={(e) => setStudentForm({...studentForm, busRoute: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
+                        <input aria-label="Bus Route" type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busRoute || ''} onChange={(e) => setStudentForm({...studentForm, busRoute: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Bus Stop</label>
-                        <input type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busStop || ''} onChange={(e) => setStudentForm({...studentForm, busStop: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
+                        <input aria-label="Bus Stop" type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busStop || ''} onChange={(e) => setStudentForm({...studentForm, busStop: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Bus Number</label>
-                        <input type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busNumber || ''} onChange={(e) => setStudentForm({...studentForm, busNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
+                        <input aria-label="Bus Number" type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.busNumber || ''} onChange={(e) => setStudentForm({...studentForm, busNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Driver Name</label>
-                        <input type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.driverName || ''} onChange={(e) => setStudentForm({...studentForm, driverName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
+                        <input aria-label="Driver Name" type="text" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.driverName || ''} onChange={(e) => setStudentForm({...studentForm, driverName: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Driver Contact</label>
-                        <input type="tel" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.driverContact || ''} onChange={(e) => setStudentForm({...studentForm, driverContact: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
+                        <input aria-label="Driver Contact" type="tel" disabled={studentForm.usesSchoolBus==='No'} value={studentForm.driverContact || ''} onChange={(e) => setStudentForm({...studentForm, driverContact: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none disabled:opacity-50" />
                       </div>
                     </div>
                   </div>
@@ -5946,27 +5946,27 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Library Information</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Library Card Number</label>
-                        <input type="text" value={studentForm.libraryCardNumber || ''} onChange={(e) => setStudentForm({...studentForm, libraryCardNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Library Card Number" type="text" value={studentForm.libraryCardNumber || ''} onChange={(e) => setStudentForm({...studentForm, libraryCardNumber: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Books Issued</label>
-                        <input type="number" value={studentForm.booksIssued || 0} onChange={(e) => setStudentForm({...studentForm, booksIssued: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Books Issued" type="number" value={studentForm.booksIssued || 0} onChange={(e) => setStudentForm({...studentForm, booksIssued: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Issue Date</label>
-                        <input type="date" value={studentForm.issueDate || ''} onChange={(e) => setStudentForm({...studentForm, issueDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Issue Date" type="date" value={studentForm.issueDate || ''} onChange={(e) => setStudentForm({...studentForm, issueDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Return Date</label>
-                        <input type="date" value={studentForm.returnDate || ''} onChange={(e) => setStudentForm({...studentForm, returnDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Return Date" type="date" value={studentForm.returnDate || ''} onChange={(e) => setStudentForm({...studentForm, returnDate: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Fine Outstanding</label>
-                        <input type="number" value={studentForm.fine || 0} onChange={(e) => setStudentForm({...studentForm, fine: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Fine Outstanding" type="number" value={studentForm.fine || 0} onChange={(e) => setStudentForm({...studentForm, fine: Number(e.target.value)})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Book Status</label>
-                        <input type="text" value={studentForm.bookStatus || ''} onChange={(e) => setStudentForm({...studentForm, bookStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. Issued / Returned" />
+                        <input aria-label="Book Status" type="text" value={studentForm.bookStatus || ''} onChange={(e) => setStudentForm({...studentForm, bookStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" placeholder="e.g. Issued / Returned" />
                       </div>
                     </div>
 
@@ -5974,11 +5974,11 @@ const AdminDashboard = () => {
                       <h4 className="col-span-2 font-bold text-[#2a5cac] text-sm">Login & Account Details</h4>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Login Email / Username *</label>
-                        <input type="email" required value={studentForm.email} onChange={(e) => setStudentForm({...studentForm, email: e.target.value, username: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Login Email / Username" type="email" required value={studentForm.email} onChange={(e) => setStudentForm({...studentForm, email: e.target.value, username: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Login Password *</label>
-                        <input type="password" required={!editingStudentId} placeholder={editingStudentId ? "Leave blank to keep current" : "At least 6 characters"} value={studentForm.password} onChange={(e) => setStudentForm({...studentForm, password: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
+                        <input aria-label="Login Password" type="password" required={!editingStudentId} placeholder={editingStudentId ? "Leave blank to keep current" : "At least 6 characters"} value={studentForm.password} onChange={(e) => setStudentForm({...studentForm, password: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none" />
                         <div className="mt-1.5 space-y-1 text-[10px]">
                           <p className="font-semibold text-[#3b4a5c]">Password requirements:</p>
                           <div className="grid grid-cols-2 gap-1 mt-0.5">
@@ -6003,7 +6003,7 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-[#3b4a5c] mb-1">Account Status</label>
-                        <select value={studentForm.accountStatus} onChange={(e) => setStudentForm({...studentForm, accountStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
+                        <select aria-label="Account Status" value={studentForm.accountStatus} onChange={(e) => setStudentForm({...studentForm, accountStatus: e.target.value})} className="w-full rounded-xl border border-[#e3e7e7] bg-[#f7f6f2] px-3 py-2 text-sm outline-none">
                           <option>Active</option>
                           <option>Suspended</option>
                           <option>Inactive</option>
@@ -6401,7 +6401,7 @@ const AdminDashboard = () => {
                 <div className="grid gap-6 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-[#3b4a5c] mb-2">Total Numeric Standards</label>
-                    <input
+                    <input aria-label="Total Numeric Standards"
                       type="number"
                       min={0}
                       max={12}
@@ -6475,7 +6475,7 @@ const AdminDashboard = () => {
                         <span className="text-xs font-bold text-[#2a5cac]">{std}</span>
                         <div className="flex items-center gap-1.5">
                           <label className="text-[9px] text-[#5b6b7b] font-semibold uppercase">Divs:</label>
-                          <input
+                          <input aria-label="Divs:"
                             type="number"
                             min={1}
                             max={10}

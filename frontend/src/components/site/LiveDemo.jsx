@@ -217,7 +217,7 @@ function PayModal({ s, pay, setPay, confirm, cancel }) {
             <h3 className="font-display text-lg font-bold" style={{ color: '#1b2837' }}>Record a payment</h3>
             <p className="mt-0.5 text-xs" style={{ color: '#5b6b7b' }}>{s.name} · {rs(s.due)} due</p>
             <label className="mt-4 block text-xs font-bold" style={{ color: '#1b2837' }} htmlFor="demo-amt">Amount (Rs)</label>
-            <input id="demo-amt" type="number" min="1" max={s.due} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm tabular-nums focus:outline-none focus-visible:ring-2" style={{ borderColor: bad ? '#d9826a' : '#cbd5dd', color: '#1b2837' }} />
+            <input aria-label="Amount (Rs)" id="demo-amt" type="number" min="1" max={s.due} value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm tabular-nums focus:outline-none focus-visible:ring-2" style={{ borderColor: bad ? '#d9826a' : '#cbd5dd', color: '#1b2837' }} />
             {bad && <p className="mt-1 text-xs" style={{ color: '#8a3d2a' }}>Enter an amount between 1 and {s.due.toLocaleString('en-US')}.</p>}
             <fieldset className="mt-3"><legend className="text-xs font-bold" style={{ color: '#1b2837' }}>Paid by</legend>
               <div className="mt-1 flex gap-2">
