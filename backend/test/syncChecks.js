@@ -2,7 +2,7 @@
 module.exports = async ({ call, expect, log, tokens }) => {
   const School = require('../models/School'); const Teacher = require('../models/Teacher'); const Class = require('../models/Class'); const Student = require('../models/Student'); const Subject = require('../models/Subject'); const Exam = require('../models/Exam'); const Marks = require('../models/Marks');
   const DailyAttendance = require('../models/DailyAttendance'); const Draft = require('../models/TeacherDraft'); const Conflict = require('../models/SyncConflict'); const Mutation = require('../models/SyncMutation'); const Rev = require('../models/SyncRevision'); const Homework = require('../models/Homework'); const Notification = require('../models/Notification'); const AuditLog = require('../models/AuditLog');
-  const { hashPassword } = require('../utils/password'); const { generateAccessToken } = require('../utils/jwt'); const H = require('../utils/hr');
+  const { hashPassword } = require('../utils/password'); const { generateAccessToken } = require('../utils/jwt'); const H = require('../utils/hr'); const SD = require('../utils/schoolDay');
   console.log('\n— Teacher Today and offline sync —');
   const school = await School.findOne({ code: 'DEMO01' }); const sid = String(school._id); const A = tokens.admin; const T = tokens.teacher; const S = tokens.student;
   const sara = await Teacher.findOne({ schoolId: sid, email: 'sara.khan@demo.school' }); const ot = (await Teacher.find({ schoolId: sid, _id: { $ne: sara._id } }))[0]; const OT = generateAccessToken(String(ot._id), sid, 'teacher');
@@ -13,7 +13,7 @@ module.exports = async ({ call, expect, log, tokens }) => {
   for (let i = 1; i <= 4; i++) kids.push(await Student.create({ schoolId: sid, schoolCode: 'DEMO01', schoolName: 'Demo Public School', name: `Sync Kid ${i}`, email: `synckid${i}@demo.school`, password: pw, rollNumber: `SY${i}`, classId: cls._id, standard: '89', division: 'A', isActive: true }));
   await Teacher.updateOne({ _id: sara._id }, { $set: { subjectClassAssignments: [...backupAssign, { classId: cls._id, subjectId: subj._id }] } });
   const exam = await Exam.create({ schoolId: sid, name: 'E11 Test', classId: cls._id, subjectId: subj._id, date: new Date(), totalMarks: 100, passingMarks: 35 });
-  const today = H.todayStr(); const id = (p) => `${p}-${Math.random().toString(36).slice(2, 12)}`; const push = (tok, list, extra = {}) => call('POST', '/sync/push', tok, { mutations: list, deviceId: 'phone-1', ...extra });
+  const today = await SD.today(sid); const id = (p) => `${p}-${Math.random().toString(36).slice(2, 12)}`; const push = (tok, list, extra = {}) => call('POST', '/sync/push', tok, { mutations: list, deviceId: 'phone-1', ...extra });
 
   // ── access and validation ──
   await expect('push needs a sign-in', call('POST', '/sync/push', null, { mutations: [] }), [401]);

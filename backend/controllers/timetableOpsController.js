@@ -4,6 +4,7 @@ const Room = require('../models/Room'); const Timetable = require('../models/Tim
 const Swap = require('../models/TimetableSwap'); const Cover = require('../models/CoverAssignment'); const Teacher = require('../models/Teacher'); const Subject = require('../models/Subject');
 const Class = require('../models/Class'); const Student = require('../models/Student');
 const TT = require('../utils/timetableOps'); const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
+const SD = require('../utils/schoolDay');
 const hr = require('./hrOpsController'); const gen = require('./timetableController').helpers;
 const { sendFailure } = require('../utils/httpError');
 
@@ -117,7 +118,7 @@ const workloadOf = async (schoolId, onlyTeacher) => {
     const r = !s.isBreak && s.teacherId && rows.get(String(s.teacherId)); if (!r || r.days[t.dayOfWeek] === undefined) continue;
     const p = TT.periodsOf(s, dur); r.week += p; r.days[t.dayOfWeek] += p; r.runs[t.dayOfWeek].push({ a: TT.toMin(s.startTime), b: TT.toMin(s.endTime), p });
   }
-  const today = H.todayStr(); const ws = weekStart(today); const we = H.addDays(ws, 6);
+  const today = await SD.today(schoolId); const ws = weekStart(today); const we = H.addDays(ws, 6);
   const covers = await Cover.find({ schoolId, status: 'Assigned', date: { $gte: ws, $lte: we } });
   const out = [...rows.values()].map((r) => {
     let maxRun = 0; for (const d of days) { const list = r.runs[d].sort((x, y) => x.a - y.a); let run = 0, end = null; for (const l of list) { run = end !== null && l.a - end <= 0 ? run + l.p : l.p; end = l.b; maxRun = Math.max(maxRun, run); } }
@@ -170,7 +171,7 @@ exports.publish = async (req, res) => {
   try {
     const schoolId = sid(req); const conflicts = await TT.findConflicts(schoolId);
     if (conflicts.length) return res.status(422).json({ message: `${conflicts.length} teacher or room double booking(s) must be fixed before publishing.`, conflicts });
-    const effectiveFrom = str(req.body?.effectiveFrom, 10); if (effectiveFrom && (!H.isDate(effectiveFrom) || effectiveFrom < H.todayStr())) return res.status(400).json({ message: 'The start date must be today or later.' });
+    const effectiveFrom = str(req.body?.effectiveFrom, 10); if (effectiveFrom && (!H.isDate(effectiveFrom) || effectiveFrom < await SD.today(schoolId))) return res.status(400).json({ message: 'The start date must be today or later.' });
     const latest = await Version.findOne({ schoolId }).sort({ number: -1 }); const cur = await snapshotOf(schoolId); if (!cur.length) return res.status(422).json({ message: 'There is no timetable to publish.' });
     const changes = diffSnap(latest ? latest.snapshot : [], cur); if (latest && !changes.length) return res.status(409).json({ message: `Nothing has changed since version ${latest.number}.` });
     const nm = await nameMaps(schoolId); const number = (latest?.number || 0) + 1;
@@ -208,14 +209,14 @@ const decorate = async (schoolId, rows) => {
 exports.listCover = async (req, res) => {
   try {
     const q = { schoolId: sid(req) }; q.status = ['Needed', 'Proposed', 'Assigned', 'Cancelled'].includes(req.query.status) ? req.query.status : { $ne: 'Cancelled' };
-    if (req.query.source) q.source = req.query.source === 'leave' ? { $in: ['leave', null] } : req.query.source; if (H.isDate(req.query.from)) q.date = { $gte: req.query.from }; else q.date = { $gte: H.addDays(H.todayStr(), -7) };
+    if (req.query.source) q.source = req.query.source === 'leave' ? { $in: ['leave', null] } : req.query.source; if (H.isDate(req.query.from)) q.date = { $gte: req.query.from }; else q.date = { $gte: H.addDays(await SD.today(sid(req)), -7) };
     res.json({ cover: await decorate(sid(req), await Cover.find(q).sort({ date: 1, startTime: 1 }).limit(300)) });
   } catch (e) { fail(res, e); }
 };
 exports.createCover = async (req, res) => {
   try {
     const schoolId = sid(req); const b = req.body || {}; const date = str(b.date, 10);
-    if (!H.isDate(date) || date < H.todayStr()) return res.status(400).json({ message: 'Choose today or a later date.' });
+    if (!H.isDate(date) || date < await SD.today(schoolId)) return res.status(400).json({ message: 'Choose today or a later date.' });
     if (!isId(b.classId) || !isId(b.absentTeacherId) || !hhmm(b.startTime) || !hhmm(b.endTime)) return res.status(400).json({ message: 'Choose the class, the teacher who is away and the lesson time.' });
     const day = dayOf(date); const slot = await slotFor(schoolId, b.classId, day, b.startTime, b.endTime);
     if (!slot || String(slot.teacherId) !== String(b.absentTeacherId)) return res.status(422).json({ message: `That teacher does not teach this class at ${b.startTime}-${b.endTime} on ${day}.` });
@@ -238,7 +239,7 @@ exports.candidates = async (req, res) => {
       if (t.dayOfWeek === day) load.set(k, (load.get(k) || 0) + TT.periodsOf(s, dur));
       if (c.subjectId && String(s.subjectId) === String(c.subjectId)) teachesSubject.add(k); if (String(t.classId) === String(c.classId)) teachesClass.add(k);
     }
-    const recent = new Map(); for (const x of await Cover.find({ schoolId, status: 'Assigned', date: { $gte: H.addDays(H.todayStr(), -30) } })) if (x.source !== 'swap' && x.coverTeacherId) recent.set(String(x.coverTeacherId), (recent.get(String(x.coverTeacherId)) || 0) + 1);
+    const recent = new Map(); for (const x of await Cover.find({ schoolId, status: 'Assigned', date: { $gte: H.addDays(await SD.today(schoolId), -30) } })) if (x.source !== 'swap' && x.coverTeacherId) recent.set(String(x.coverTeacherId), (recent.get(String(x.coverTeacherId)) || 0) + 1);
     const out = [], excluded = [];
     for (const t of teachers) {
       const k = String(t._id); const why = await hr.coverFree(schoolId, t._id, c, c._id);
@@ -254,7 +255,7 @@ exports.propose = async (req, res) => {
   try {
     const schoolId = sid(req); const c = await coverOf(req); if (!c) return res.status(404).json({ message: 'Cover lesson not found.' });
     if (!['Needed', 'Proposed'].includes(c.status)) return res.status(422).json({ message: c.status === 'Assigned' ? 'Cover is already arranged. Release it first.' : 'This cover is cancelled.' });
-    if (c.date < H.todayStr()) return res.status(422).json({ message: 'That lesson is in the past.' });
+    if (c.date < await SD.today(schoolId)) return res.status(422).json({ message: 'That lesson is in the past.' });
     const t = isId(req.body?.teacherId) ? await Teacher.findOne({ _id: req.body.teacherId, schoolId }) : null; if (!t) return res.status(404).json({ message: 'Teacher not found.' });
     if (String(t._id) === String(c.absentTeacherId)) return res.status(422).json({ message: 'The teacher who is away cannot cover their own lesson.' });
     const why = await hr.coverFree(schoolId, t._id, c, c._id); if (why) return res.status(422).json({ message: `${t.name} ${why}.` });
@@ -325,7 +326,7 @@ exports.colleagues = async (req, res) => { try { res.json({ teachers: (await Tea
 exports.mine = async (req, res) => {
   try {
     const schoolId = sid(req); const teacherId = isAdmin(req) ? req.query.teacherId : me(req); if (!isId(teacherId)) return res.status(400).json({ message: 'Choose a teacher.' });
-    const from = weekStart(H.isDate(req.query.from) ? req.query.from : H.todayStr()); const to = H.addDays(from, 5); const nm = await nameMaps(schoolId);
+    const from = weekStart(H.isDate(req.query.from) ? req.query.from : await SD.today(schoolId)); const to = H.addDays(from, 5); const nm = await nameMaps(schoolId);
     const byDay = {}; for (const t of await Timetable.find({ schoolId, isActive: { $ne: false } })) for (const s of t.slots || []) if (!s.isBreak && String(s.teacherId) === String(teacherId)) (byDay[t.dayOfWeek] ||= []).push({ classId: String(t.classId), className: nm.c.get(String(t.classId)), subjectName: nm.s.get(String(s.subjectId)) || '', startTime: s.startTime, endTime: s.endTime, room: s.room || '' });
     const covers = await Cover.find({ schoolId, date: { $gte: from, $lte: to }, status: { $ne: 'Cancelled' }, $or: [{ absentTeacherId: teacherId }, { coverTeacherId: teacherId }] });
     const days = H.range(from, to).map((date) => {
@@ -348,7 +349,7 @@ exports.listSwaps = async (req, res) => {
 exports.createSwap = async (req, res) => {
   try {
     const schoolId = sid(req); const b = req.body || {}; const date = str(b.date, 10);
-    if (!H.isDate(date) || date < H.todayStr()) return res.status(400).json({ message: 'Choose today or a later date.' });
+    if (!H.isDate(date) || date < await SD.today(schoolId)) return res.status(400).json({ message: 'Choose today or a later date.' });
     const requesterId = isAdmin(req) ? b.requesterId : me(req); if (!isId(requesterId) || !isId(b.peerId)) return res.status(400).json({ message: 'Choose both teachers.' });
     if (String(requesterId) === String(b.peerId)) return res.status(400).json({ message: 'Choose a different teacher to swap with.' });
     const [a, p] = [b.myLesson || {}, b.peerLesson || {}]; const day = dayOf(date); const sa = await slotFor(schoolId, a.classId, day, a.startTime, a.endTime); const sp = await slotFor(schoolId, p.classId, day, p.startTime, p.endTime);
@@ -376,7 +377,7 @@ async function swapProblem(schoolId, date, aId, bId, la, lb, exceptSwapId) {
 exports.respondSwap = async (req, res) => {
   try {
     const schoolId = sid(req); const s = isId(req.params.id) ? await Swap.findOne({ _id: req.params.id, schoolId, peerId: me(req) }) : null; if (!s) return res.status(404).json({ message: 'Swap not found.' });
-    if (s.status !== 'Requested') return res.status(409).json({ message: 'You have already answered this swap.' }); if (s.date < H.todayStr()) return res.status(422).json({ message: 'That date has passed.' });
+    if (s.status !== 'Requested') return res.status(409).json({ message: 'You have already answered this swap.' }); if (s.date < await SD.today(schoolId)) return res.status(422).json({ message: 'That date has passed.' });
     s.peerNote = str(req.body?.note, 200);
     if (req.body?.response === 'decline') { s.status = 'Declined'; await s.save(); await N.notify({ schoolId, recipients: [{ id: s.requesterId, role: 'teacher' }], title: 'Your swap was declined', body: `${s.date}. ${s.peerNote}`, key: `swap-no-${s._id}` }); await audit(req, { action: 'timetable.swap.decline', entityType: 'TimetableSwap', entityId: s._id, schoolId }); return res.json({ swap: s }); }
     if (req.body?.response !== 'accept') return res.status(400).json({ message: 'Choose accept or decline.' });
@@ -393,7 +394,7 @@ exports.decideSwap = async (req, res) => {
     s.decisionNote = str(req.body?.note, 200); s.decidedByName = req.actorName || ''; s.decidedAt = new Date();
     if (req.body?.decision === 'decline') { s.status = 'Declined'; await s.save(); await N.notify({ schoolId, recipients: [{ id: s.requesterId, role: 'teacher' }, { id: s.peerId, role: 'teacher' }], title: 'A lesson swap was not approved', body: `${s.date}. ${s.decisionNote}`, key: `swap-rej-${s._id}` }); await audit(req, { action: 'timetable.swap.reject', entityType: 'TimetableSwap', entityId: s._id, schoolId }); return res.json({ swap: s }); }
     if (req.body?.decision !== 'approve') return res.status(400).json({ message: 'Choose approve or decline.' });
-    if (s.date < H.todayStr()) return res.status(422).json({ message: 'That date has passed.' });
+    if (s.date < await SD.today(schoolId)) return res.status(422).json({ message: 'That date has passed.' });
     const err = await swapProblem(schoolId, s.date, s.requesterId, s.peerId, s.requesterLesson, s.peerLesson, s._id); if (err) return res.status(422).json({ message: err });
     const mk = (l, away, cover) => ({ schoolId, source: 'swap', swapId: s._id, date: s.date, classId: l.classId, startTime: l.startTime, endTime: l.endTime, subjectId: l.subjectId, absentTeacherId: away, coverTeacherId: cover, status: 'Assigned', assignedByName: req.actorName || '', reason: 'Lesson swap', response: 'Accepted' });
     await Cover.create(mk(s.requesterLesson, s.requesterId, s.peerId)); await Cover.create(mk(s.peerLesson, s.peerId, s.requesterId));
@@ -406,7 +407,7 @@ exports.cancelSwap = async (req, res) => {
   try {
     const schoolId = sid(req); const s = isId(req.params.id) ? await Swap.findOne({ _id: req.params.id, schoolId }) : null; if (!s) return res.status(404).json({ message: 'Swap not found.' });
     if (!isAdmin(req) && ![String(s.requesterId), String(s.peerId)].includes(String(me(req)))) return res.status(404).json({ message: 'Swap not found.' });
-    if (!['Requested', 'PeerAccepted', 'Approved'].includes(s.status)) return res.status(422).json({ message: `This swap is ${s.status.toLowerCase()}.` }); if (s.status === 'Approved' && s.date < H.todayStr()) return res.status(422).json({ message: 'That day has passed.' });
+    if (!['Requested', 'PeerAccepted', 'Approved'].includes(s.status)) return res.status(422).json({ message: `This swap is ${s.status.toLowerCase()}.` }); if (s.status === 'Approved' && s.date < await SD.today(schoolId)) return res.status(422).json({ message: 'That day has passed.' });
     const wasApproved = s.status === 'Approved'; s.status = 'Cancelled'; await s.save(); if (wasApproved) await Cover.updateMany({ schoolId, swapId: s._id }, { status: 'Cancelled' });
     await audit(req, { action: 'timetable.swap.cancel', entityType: 'TimetableSwap', entityId: s._id, schoolId });
     await N.notify({ schoolId, recipients: [{ id: s.requesterId, role: 'teacher' }, { id: s.peerId, role: 'teacher' }], exclude: me(req), title: 'A lesson swap was cancelled', body: s.date, key: `swap-x-${s._id}` }); res.json({ swap: s });
@@ -416,7 +417,7 @@ exports.cancelSwap = async (req, res) => {
 /* ───────── desk overview ───────── */
 exports.overview = async (req, res) => {
   try {
-    const schoolId = sid(req); const today = H.todayStr();
+    const schoolId = sid(req); const today = await SD.today(schoolId);
     const [rooms, conflicts, wl, latest, needed, proposed, swaps] = await Promise.all([Room.countDocuments({ schoolId, active: true }), TT.findConflicts(schoolId), workloadOf(schoolId), Version.findOne({ schoolId }).sort({ number: -1 }).select('number publishedAt'),
       Cover.countDocuments({ schoolId, status: 'Needed', date: { $gte: today } }), Cover.countDocuments({ schoolId, status: 'Proposed', date: { $gte: today } }), Swap.countDocuments({ schoolId, status: 'PeerAccepted', date: { $gte: today } })]);
     const cur = await snapshotOf(schoolId); const unpublished = diffSnap(latest ? (await Version.findOne({ schoolId, number: latest.number })).snapshot : [], cur).length;

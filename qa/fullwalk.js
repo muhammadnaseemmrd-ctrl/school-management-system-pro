@@ -67,7 +67,17 @@ const ensureExtraRoles = async () => {
 
 const BROKEN = /(something went wrong|failed to (load|fetch)|unexpected error|cannot read propert|\[object object\]|undefined is not|internal server error|not for this institution)/i;
 
-const signIn = async (pg, role) => {
+// Every phase signs in for itself, in its own browser context.
+//
+// Sharing one signed-in context across a walk this long does not work, and should not: refresh
+// tokens rotate, so a second tab opened fifteen minutes later finds the token it holds already
+// spent and lands on the sign-in page. The server's sign-in limit is configuration for exactly
+// this reason — the QA server raises it (LOGIN_ATTEMPTS_PER_WINDOW in reseed.sh) while the
+// shipped default stays where a real school needs it.
+let freshCount = 0;
+
+const freshSignIn = async (pg, role) => {
+  freshCount += 1;
   const L = LOGINS[role];
   await pg.goto(`${BASE}${L.at}`, { waitUntil: 'domcontentloaded' });
   await pg.fill('input[type=email]', L.email);
@@ -76,11 +86,30 @@ const signIn = async (pg, role) => {
     const code = pg.locator('input[name=schoolCode], input[placeholder*="code" i]').first();
     if (await code.count()) await code.fill('DEMO01');
   }
+  // Read from the network, not the page: the sign-in screen reports a refusal in a toast, which
+  // is not part of the document text, so a refusal would otherwise look like a dead form.
+  const answer = pg.waitForResponse((r) => /\/api\/(auth|superadmin)\/login/.test(r.url()), { timeout: 30000 }).catch(() => null);
   // A <button> inside a form submits by default, so several of these pages omit type="submit".
   await pg.click('form button:not([type=button])');
-  await pg.waitForURL(new RegExp(`/${role}`), { timeout: 30000 });
+  const res = await answer;
+  if (res && res.status() === 429) throw new Error(`the sign-in limiter refused attempt ${freshCount} (429) — raise LOGIN_ATTEMPTS_PER_WINDOW on the test server`);
+  try {
+    await pg.waitForURL(new RegExp(`/${role}`), { timeout: 30000 });
+  } catch (e) {
+    throw new Error(`${e.message.split('\n')[0]} — ${res ? `the server answered ${res.status()}` : 'the server did not answer the sign-in'}`);
+  }
   await pg.waitForTimeout(2200);
+  return pg.url();
 };
+
+// A fresh context with its own sign-in, and a tab sitting on that role's dashboard.
+const tabFor = async (browser, role) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const pg = await ctx.newPage();
+  await freshSignIn(pg, role);
+  return pg;
+};
+
 
 // What the tab itself is showing. The page chrome — the sidebar, the header, the school name — is
 // the same on every screen, so measuring the whole document would make a blank tab look full.
@@ -110,14 +139,12 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
   for (const role of Object.keys(LOGINS)) {
     const tabs = [...(ALL[role] || [])].sort();
     console.log(`\n=== ${role}: ${tabs.length} tabs ===`);
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    const pg = await ctx.newPage();
     const consoleErrors = [];
+    let pg;
+    try { pg = await tabFor(browser, role); log(true, `${role} signs in and lands on their own dashboard`); }
+    catch (e) { log(false, `${role} could not sign in: ${String(e.message).split('\n')[0]}`); continue; }
     pg.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200)); });
     pg.on('pageerror', (e) => consoleErrors.push(`pageerror: ${String(e.message).slice(0, 200)}`));
-
-    try { await signIn(pg, role); log(true, `${role} signs in and lands on their own dashboard`); }
-    catch (e) { log(false, `${role} could not sign in: ${String(e.message).split('\n')[0]}`); await ctx.close(); continue; }
 
     summary[role] = { total: tabs.length, ok: 0, empty: [], broken: [], errored: [], gated: [] };
 
@@ -140,7 +167,7 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
     }
 
     await pg.screenshot({ path: `${SHOTS}/${role}.png` }).catch(() => {});
-    await ctx.close();
+    if (pg) await pg.close();
   }
 
   /* ─────────── the bell, and where pressing it goes ─────────── */
@@ -158,9 +185,7 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
     log(made.s < 300, `a fee is billed so the parent has something to be told about -> ${made.s}`);
     await new Promise((r) => setTimeout(r, 1500));
 
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    const pg = await ctx.newPage();
-    await signIn(pg, 'parent');
+    const pg = await tabFor(browser, 'parent');
 
     const bell = pg.locator('button[aria-label*="otification" i], button[aria-label*="اطلاع" i]').first();
     log(await bell.count() > 0, 'the parent has a notification bell');
@@ -190,17 +215,16 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
 
     // accessibility on one real screen of each role, where axe can be injected
     for (const role of ['admin', 'parent']) {
-      const c2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-      const p2 = await c2.newPage();
+      let p2;
       try {
-        await signIn(p2, role);
+        p2 = await tabFor(browser, role);
         await p2.addScriptTag({ content: axeSrc });
         const v = await p2.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => ({ id: x.id, n: x.nodes.length })));
         log(v.length === 0, `${role} home — no accessibility problems${v.length ? ` ${JSON.stringify(v).slice(0, 200)}` : ''}`);
       } catch (e) { note(`${role}: axe could not run (${String(e.message).split('\n')[0].slice(0, 80)})`); }
-      await c2.close();
+      if (p2) await p2.close();
     }
-    await ctx.close();
+    if (pg) await pg.close();
   } else log(false, 'could not set up the bell check');
 
   /* ─────────── M01: the canonical tree opens in a real browser ─────────── */
@@ -219,10 +243,9 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
     ];
     for (const [role, url, want] of CASES) {
       if (!url) { log(false, `${role}: no child id, so the canonical child route could not be checked`); continue; }
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-      const pg = await ctx.newPage();
+      let pg;
       try {
-        await signIn(pg, role);
+        pg = await tabFor(browser, role);
         await pg.goto('about:blank');
         await pg.goto(BASE + url, { waitUntil: 'domcontentloaded' });
         await pg.waitForTimeout(2600);
@@ -232,15 +255,14 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
         log(!BROKEN.test(st.text) && st.words > 12, `  and it renders (${st.words} words)`);
         log(want.test(st.text), `  and it shows the right screen`);
       } catch (e) { log(false, `${role} ${url}: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
-      await ctx.close();
+      if (pg) await pg.close();
     }
 
     // M02: the spaces screen is real, and the work inside a class is one list
     for (const role of ['teacher', 'student']) {
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-      const pg = await ctx.newPage();
+      let pg;
       try {
-        await signIn(pg, role);
+        pg = await tabFor(browser, role);
         await pg.goto('about:blank');
         await pg.goto(BASE + '/app/learning/spaces', { waitUntil: 'domcontentloaded' });
         await pg.waitForTimeout(2800);
@@ -257,15 +279,37 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
           log(/holds no work of its own/i.test(inside.text), `${role}: and it says plainly that it keeps nothing itself`);
         } else log(false, `${role}: no class to open`);
       } catch (e) { log(false, `${role} spaces: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
-      await ctx.close();
+      if (pg) await pg.close();
+    }
+
+    // INT-012: one search above every canonical screen, finding only what the person may open
+    {
+      let pg;
+      try {
+        pg = await tabFor(browser, 'teacher');
+        await pg.goto('about:blank');
+        await pg.goto(BASE + '/app/learning/spaces', { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(2600);
+        const box = pg.locator('input[type=search]').first();
+        log(await box.count() > 0, 'every canonical screen carries one search box');
+        await box.fill('8-');
+        await pg.waitForTimeout(1800);
+        const opts = await pg.locator('[role=option]').count();
+        log(opts > 0, `typing finds things the teacher may open (${opts})`);
+        if (opts > 0) {
+          await pg.locator('[role=option]').first().click();
+          await pg.waitForTimeout(2600);
+          log(pg.url().includes('/app/'), `and choosing one opens its address (${pg.url().replace(BASE, '').slice(0, 52)})`);
+        }
+      } catch (e) { log(false, `search: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
+      if (pg) await pg.close();
     }
 
     // INT-002: Back moves between canonical addresses, and still cannot leave a dashboard.
     {
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-      const pg = await ctx.newPage();
+      let pg;
       try {
-        await signIn(pg, 'admin');
+        pg = await tabFor(browser, 'admin');
         await pg.goto('about:blank');
         await pg.goto(BASE + '/app/finance', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2200);
         await pg.goto(BASE + '/app/studio/templates', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2200);
@@ -281,24 +325,24 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
         await pg.goBack(); await pg.waitForTimeout(1800);
         log(pg.url().includes('/admin/dashboard'), 'and on a dashboard Back still cannot leave the app');
       } catch (e) { log(false, `Back navigation: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
-      await ctx.close();
+      if (pg) await pg.close();
     }
 
     // and a route refuses the wrong role rather than showing it something
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-    const pg = await ctx.newPage();
+    let pg;
     try {
-      await signIn(pg, 'student');
+      pg = await tabFor(browser, 'student');
       await pg.goto('about:blank');
       await pg.goto(BASE + '/app/finance', { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(2400);
       const st = await panelState(pg);
       log(/not yours to open|cannot open/i.test(st.text), 'a student asking for /app/finance is refused in words, not shown it');
     } catch (e) { log(false, `student /app/finance: ${String(e.message).split('\n')[0].slice(0, 80)}`); }
-    await ctx.close();
+    if (pg) await pg.close();
   }
 
-  await browser.close();
+  note(`${freshCount} sign-ins used — the shipped limit is twenty a quarter hour, so the test server raises it`);
+  await browser.close();   // closing the browser closes every context the walk opened
   console.log(`\n${pass} passed, ${fail} failed`);
   for (const [r, s] of Object.entries(summary)) {
     console.log(` ${r.padEnd(8)} ${s.ok}/${s.total} render` +

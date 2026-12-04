@@ -24,6 +24,8 @@ import ParentDashboard from '../pages/parent/Dashboard';
 import DirectorDashboard from '../pages/director/Dashboard';
 import { SpaceList, SpaceActivities } from './Learning';
 import Results from './Results';
+import Finder from './Finder';
+import useCapabilities from './useCapabilities';
 
 // Routes that now have a screen of their own rather than a dashboard behind them (M02). Anything
 // not listed here still falls through to the dashboard that owns it, which is how the tree grows
@@ -62,7 +64,7 @@ const Breadcrumbs = ({ path, params }) => {
   if (crumbs.length < 2) return null;
   const fill = (p) => p.replace(/:(\w+)/g, (_, k) => params[k] || `:${k}`);
   return (
-    <nav aria-label="Where you are" className="mx-auto mb-2 max-w-[90rem] px-4 pt-3 text-xs text-[#5b6b7b]">
+    <nav aria-label="Where you are" className="text-xs text-[#5b6b7b]">
       <ol className="flex flex-wrap items-center gap-1">
         {crumbs.map((c, i) => (
           <li key={c.path} className="flex items-center gap-1">
@@ -74,6 +76,36 @@ const Breadcrumbs = ({ path, params }) => {
         ))}
       </ol>
     </nav>
+  );
+};
+
+// One bar above every canonical screen: where you are, one search across what you may open, and a
+// word when a time-limited permission is about to run out (INT-015, INT-016).
+//
+// Somebody working under a grant — a nurse covering the sick bay for an afternoon, a counsellor
+// with a window on one case — used to find out it had ended only when an action was refused. The
+// hook re-asks the server at the moment the earliest grant expires, so the warning disappears and
+// the menu stops offering the action at the same instant the server stops allowing it.
+const TopBar = ({ path, params }) => {
+  const { expiresAt, can } = useCapabilities();
+  const granted = Object.values(can || {}).filter((c) => c && c.via && c.via !== 'role').length;
+  const endsIn = expiresAt ? Math.round((new Date(expiresAt).getTime() - Date.now()) / 60000) : null;
+  const soon = endsIn !== null && endsIn > 0 && endsIn <= 120;
+
+  return (
+    <div className="mx-auto max-w-[90rem] px-4 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Breadcrumbs path={path} params={params} />
+        <Finder />
+      </div>
+      {soon && (
+        <p role="status" className="mt-2 rounded-xl border border-[#e3d4ac] bg-[#fffbeb] px-3 py-2 text-xs text-[#7c5e10]">
+          {granted === 1 ? 'A permission you were given' : `${granted} permissions you were given`}
+          {endsIn <= 1 ? ' ends in under a minute.' : ` ends in about ${endsIn} minutes.`} After that this screen will
+          stop offering what it allowed, without you having to reload.
+        </p>
+      )}
+    </div>
   );
 };
 
@@ -108,7 +140,7 @@ export default function CanonicalShell() {
   if (Own) {
     return (
       <>
-        <Breadcrumbs path={route.path} params={params} />
+        <TopBar path={route.path} params={params} />
         <Own role={role} />
       </>
     );
@@ -136,7 +168,7 @@ export default function CanonicalShell() {
 
   return (
     <>
-      <Breadcrumbs path={route.path} params={params} />
+      <TopBar path={route.path} params={params} />
       <Dashboard />
     </>
   );

@@ -255,3 +255,73 @@ refuse, so nothing is exposed; it is a wording difference in the wire protocol.
 
 Run them with `node backend/test/smoke.js`, or one at a time with
 `node backend/test/runOne.js journeyChecks`.
+
+---
+
+# Addendum: the clock, and five checks that were never flaky
+
+Five checks in the suite had been written off as "time-of-day flakes" and left
+failing. Each one was a real defect, and the suite now runs 7572/7572.
+
+## What "today" means (the real one)
+
+The server runs on UTC; a school does not. Attendance and Teacher Today already
+read the school's own clock, but HR, timetable cover and swaps, payroll, the till
+report and the PTM nudge each derived "today" from the server. For a school at
+UTC+5, from 19:00 local every day the two disagree, and that disagreement was
+visible to users:
+
+- staff attendance for today was refused as *"Attendance cannot be recorded for a
+  future day."*
+- cover and swaps for today were refused with *"Choose today or a later date."*
+- a roll call a teacher had taken showed as never taken on Teacher Today, and the
+  offline pack came down with an empty day
+- the day's takings in the store showed yesterday's
+- the "one nudge a day" limit on parent meeting reminders ran on the wrong day —
+  in a handler that had already loaded the school's timezone and then ignored it
+
+`backend/utils/schoolDay.js` now answers that question once, from the school's own
+timezone, and every handler that means "today" asks it. `H.todayStr()` is labelled
+UTC and kept only for filenames, a sitemap stamp and a rotating code whose two
+sides must agree. `backend/test/clockChecks.js` (16 checks) holds both sides
+together and fails the build if any handler goes back to the server's day.
+
+## Two tests that were wrong about the product
+
+- `syncChecks` built its roll call on the UTC day and then asked Teacher Today,
+  which reads the school day, whether it had been taken. The product was right;
+  the test now asks the same question the product does.
+- `commsChecks2` assumed one sweep drains the queue. A sweep handles at most 300
+  deliveries and is built to be run often, so in a full run it left work behind.
+  Its two assertions also counted every push in the school rather than its own.
+
+## The browser walk, and the sign-in limit
+
+The walk needs **22 sign-ins**; the shipped limit is 20 per quarter of an hour. So
+the last phase of every run failed, and the failure read as a timeout rather than
+a refusal, because the sign-in screen reports a refusal in a toast that is not
+part of the document text.
+
+Two things were tried and are worth recording as dead ends: copying a signed-in
+session into a new browser context, and sharing one context across the whole walk.
+Both fail, and should — refresh tokens rotate, so a copied or long-idle session is
+stale the moment the original uses its next one. That is the product behaving
+correctly.
+
+So the limit is now configuration: `LOGIN_ATTEMPTS_PER_WINDOW`, defaulting to the
+shipped 20, which the QA server raises. The walk signs in per phase, reads the
+sign-in result from the network rather than the page, and reports how many
+sign-ins it used. It now runs **207 passed, 0 failed**.
+
+## Contrast in the attendance grid
+
+axe found one contrast failure; the cause was larger than the one cell it reached.
+Every filled status cell in the attendance grid used Tailwind's `emerald-500`,
+`orange-400` and `amber-400`, which a school's theme replaces with the house
+palette — so the colour the code named was not the colour on screen, and white
+text sat between **1.7:1 and 4.2:1** against what actually rendered. Four of the
+five were never visited by axe on the pages it walked.
+
+All five now name house colours directly, deepened where white needed the room, so
+the code and the browser agree and every label clears 4.5:1. axe: **24 clean, 0
+with problems**.

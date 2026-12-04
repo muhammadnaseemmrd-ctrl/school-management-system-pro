@@ -3,7 +3,7 @@ const mongoose = require('../lib/pgdoc');
 const Employee = require('../models/Employee'); const Rule = require('../models/PayrollRule'); const Batch = require('../models/PayrollBatch'); const Leave = require('../models/LeaveRequest'); const SAtt = require('../models/StaffAttendance');
 const Overtime = require('../models/OvertimeEntry'); const Advance = require('../models/StaffAdvance'); const Settlement = require('../models/FinalSettlement'); const Contract = require('../models/EmployeeContract'); const Roster = require('../models/RosterEntry');
 const Cover = require('../models/CoverAssignment'); const Record = require('../models/EmployeeRecord'); const School = require('../models/School');
-const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit'); const { settings, leaveBalances } = require('./hrOpsController');
+const H = require('../utils/hr'); const SD = require('../utils/schoolDay'); const N = require('../utils/notify'); const { audit } = require('../utils/audit'); const { settings, leaveBalances } = require('./hrOpsController');
 const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
@@ -147,7 +147,7 @@ exports.listSettlements = async (req, res) => { try { const sid = req.user.schoo
 const mine = (req) => Employee.findOne({ schoolId: req.user.schoolId, teacherId: req.user.userId });
 exports.me = async (req, res) => {
   try {
-    const sid = req.user.schoolId; const e = await mine(req); if (!e) return res.json({ employee: null }); const today = H.todayStr();
+    const sid = req.user.schoolId; const e = await mine(req); if (!e) return res.json({ employee: null }); const today = await SD.today(req.user.schoolId);
     const [roster, leave, recs, cover, batches, bal] = await Promise.all([Roster.find({ schoolId: sid, employeeId: e._id, date: { $gte: today, $lte: H.addDays(today, 28) }, status: 'Published' }).sort({ date: 1 }), Leave.find({ schoolId: sid, employeeId: e._id }).sort({ createdAt: -1 }).limit(20), Record.find({ schoolId: sid, employeeId: e._id, kind: 'appraisal' }).sort({ createdAt: -1 }), Cover.find({ schoolId: sid, coverTeacherId: req.user.userId, status: 'Assigned', date: { $gte: today } }).sort({ date: 1 }), Batch.find({ schoolId: sid, status: 'Finalized' }).sort({ period: -1 }).limit(36), leaveBalances(sid, e)]);
     res.json({ employee: { _id: e._id, code: e.code, name: e.name, department: e.department, status: e.status }, roster, leave, appraisals: recs, cover, payslips: batches.filter((b) => b.lines.some((l) => l.employeeId === String(e._id))).slice(0, 12).map((b) => ({ batchId: b._id, period: b.period })), balances: bal });
   } catch (e) { fail(res, e); }

@@ -29,7 +29,9 @@ let pass = 0, fail = 0;
       const v = await pg.evaluate(async () => {
         if (!window.axe) return 'no-axe';
         const r = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] });
-        return r.violations.map((x) => `${x.id}×${x.nodes.length}`);
+        return r.violations.map((x) => `${x.id}×${x.nodes.length}` + (x.id === 'color-contrast'
+          ? ' [' + x.nodes.slice(0, 3).map((n) => `${(n.target || []).join(' ')} :: ${String(n.failureSummary || '').replace(/\s+/g, ' ').slice(0, 130)}`).join(' | ') + ']'
+          : ''));
       });
       if (v === 'no-axe') { console.log(`  ·    ${role}/${tab}: axe unavailable`); continue; }
       if (v.length === 0) { pass++; console.log(`  ok   ${role}/${tab} — no accessibility problems`); }

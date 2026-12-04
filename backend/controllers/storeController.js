@@ -1,5 +1,6 @@
 // The school store (PRD E18): items and stock, sales and pickups, refunds, tills and shifts, stock counts, reports, and what families see.
 const S = require('../utils/library/service');
+const SD = require('../utils/schoolDay');
 const T = require('../utils/library/store');
 const { E, Fail, oid, sid, who, wrap, ctxOf, clean } = S;
 const { audit } = require('../utils/audit');
@@ -89,7 +90,7 @@ exports.overview = wrap('st.overview', async (req, res) => {
   res.json({ items: skus.length, units: skus.reduce((s, x) => s + x.onHand, 0), stockValue: skus.reduce((s, x) => s + x.onHand * (x.cost || 0), 0), low: skus.filter((s) => s.reorderLevel > 0 && s.available <= s.reorderLevel).length, salesToday: today.length, takingsToday: today.reduce((s, x) => s + x.total - (x.refundedTotal || 0), 0), pendingOrders: pending, refundsWaiting: refunds, openShifts, countsWaiting: counts });
 });
 exports.dayReport = wrap('st.day', async (req, res) => {
-  const schoolId = sid(req); const from = new Date(`${clean(req.query.from, 10) || new Date().toISOString().slice(0, 10)}T00:00:00Z`); if (Number.isNaN(from.getTime())) throw new Fail(422, 'Give the date as YYYY-MM-DD.'); const to = new Date(from.getTime() + 86400000);
+  const schoolId = sid(req); const from = new Date(`${clean(req.query.from, 10) || (await SD.today(schoolId))}T00:00:00Z`); if (Number.isNaN(from.getTime())) throw new Fail(422, 'Give the date as YYYY-MM-DD.'); const to = new Date(from.getTime() + 86400000);
   const sales = await StSale.find({ schoolId, receiptNo: { $ne: null }, paidAt: { $gte: from, $lt: to } }).limit(5000); const by = { cash: 0, bank: 0, wallet: 0, account: 0 }; const items = new Map();
   sales.forEach((s) => { by[s.method] = (by[s.method] || 0) + s.total; s.lines.forEach((l) => { const v = items.get(l.sku) || { sku: l.sku, name: l.name, qty: 0, amount: 0 }; v.qty += l.qty - (l.refundedQty || 0); v.amount += l.total - (l.refunded || 0); items.set(l.sku, v); }); });
   res.json({ date: from.toISOString().slice(0, 10), sales: sales.length, gross: sales.reduce((s, x) => s + x.total, 0), refunded: sales.reduce((s, x) => s + (x.refundedTotal || 0), 0), byMethod: by, items: [...items.values()].sort((a, b) => b.amount - a.amount) });

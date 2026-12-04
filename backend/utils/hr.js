@@ -4,7 +4,7 @@ const oid = (v) => (v && mongoose.isValidObjectId(String(v)) ? new mongoose.Type
 const DAYNAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(new Date(`${s}T00:00:00Z`).getTime());
 const dow = (s) => new Date(`${s}T00:00:00Z`).getUTCDay();
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => new Date().toISOString().slice(0, 10);   // UTC, not the school's day — for a school's today use utils/schoolDay
 const addDays = (s, n) => new Date(new Date(`${s}T00:00:00Z`).getTime() + n * 864e5).toISOString().slice(0, 10);
 const range = (a, b) => { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) { out.push(d); if (out.length > 400) break; } return out; };
 const workDays = (a, b) => range(a, b).filter((d) => dow(d) !== 0);                 // Sunday is the weekly day off

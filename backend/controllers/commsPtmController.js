@@ -143,7 +143,7 @@ exports.unbooked = wrap('ptmUnbooked', async (req, res) => {
 });
 exports.nudge = wrap('ptmNudge', async (req, res) => {
   const p = await CmPtm.findOne({ _id: oid(req.params.id), schoolId: sid(req) }); if (!p || p.status !== 'Open') return bad(res, 422, 'Only an open meeting day can be nudged.');
-  const f = await familiesOf(req, p); const tz = await K.tzOf(sid(req)); const day = new Date().toISOString().slice(0, 10);
+  const f = await familiesOf(req, p); const tz = await K.tzOf(sid(req)); const day = require('../utils/time').nowInTz(tz).dateKey;
   await C.deliver({ schoolId: sid(req), to: f.left.map((x) => ({ role: 'parent', id: x._id })), title: both('ptm.nudge'), body: { en: T('ptm.open.body', { title: p.title, closes: K.fmtWhen(tz, p.closesAt, 'en') }, 'en'), ur: T('ptm.open.body', { title: p.title, closes: K.fmtWhen(tz, p.closesAt, 'ur') }, 'ur') }, link: LINK, type: 'general', key: `ptm.nudge:${p._id}:${day}`, kind: 'ptm', refId: p._id });
   res.json({ told: f.left.length });
 });

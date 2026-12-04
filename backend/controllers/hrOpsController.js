@@ -3,7 +3,7 @@ const mongoose = require('../lib/pgdoc');
 const Employee = require('../models/Employee'); const Shift = require('../models/Shift'); const Roster = require('../models/RosterEntry'); const SAtt = require('../models/StaffAttendance'); const Leave = require('../models/LeaveRequest');
 const Cover = require('../models/CoverAssignment'); const Overtime = require('../models/OvertimeEntry'); const Advance = require('../models/StaffAdvance'); const Timetable = require('../models/Timetable'); const Teacher = require('../models/Teacher');
 const Record = require('../models/EmployeeRecord'); const PayrollBatch = require('../models/PayrollBatch'); const AppSetting = require('../models/AppSetting');
-const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
+const H = require('../utils/hr'); const SD = require('../utils/schoolDay'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
 const fail = (res, e) => sendFailure(res, e);
@@ -102,7 +102,7 @@ exports.cancelLeave = async (req, res) => {
   try {
     const sid = req.user.schoolId; const l = isId(req.params.id) ? await Leave.findOne({ _id: req.params.id, schoolId: sid }) : null; if (!l) return res.status(404).json({ message: 'Leave request not found' });
     if (req.user.role === 'teacher') { const me = await Employee.findOne({ schoolId: sid, teacherId: req.user.userId }); if (!me || String(me._id) !== String(l.employeeId)) return res.status(404).json({ message: 'Leave request not found' }); }
-    if (!['Requested', 'Approved'].includes(l.status)) return res.status(422).json({ message: `This request is ${l.status.toLowerCase()}.` }); if (l.status === 'Approved' && l.fromDate <= H.todayStr()) return res.status(422).json({ message: 'Leave that has started cannot be cancelled. Ask HR to correct attendance instead.' });
+    if (!['Requested', 'Approved'].includes(l.status)) return res.status(422).json({ message: `This request is ${l.status.toLowerCase()}.` }); if (l.status === 'Approved' && l.fromDate <= await SD.today(req.user.schoolId)) return res.status(422).json({ message: 'Leave that has started cannot be cancelled. Ask HR to correct attendance instead.' });
     const wasApproved = l.status === 'Approved'; l.status = 'Cancelled'; await l.save();
     if (wasApproved) { const cv = await Cover.find({ schoolId: sid, leaveId: l._id, status: { $ne: 'Cancelled' } }); for (const c of cv) { if (c.coverTeacherId) await N.notify({ schoolId: sid, recipients: [{ id: c.coverTeacherId, role: 'teacher' }], title: 'Cover cancelled', body: `${c.date} ${c.startTime}: the teacher is back`, type: 'general' }); c.status = 'Cancelled'; await c.save(); } }
     await audit(req, { action: 'hr.leave.cancel', entityType: 'LeaveRequest', entityId: l._id, schoolId: sid }); res.json({ leave: l });
@@ -225,7 +225,7 @@ exports.listRoster = async (req, res) => {
 exports.markAttendance = async (req, res) => {
   try {
     const sid = req.user.schoolId; const b = req.body || {}; const e = await emp(sid, b.employeeId); if (!e) return res.status(404).json({ message: 'Employee not found' });
-    if (e.status !== 'Active') return res.status(422).json({ message: 'Only an active employee has attendance.' }); if (!H.isDate(b.date)) return res.status(400).json({ message: 'Choose the date.' }); if (b.date > H.todayStr()) return res.status(422).json({ message: 'Attendance cannot be recorded for a future day.' });
+    if (e.status !== 'Active') return res.status(422).json({ message: 'Only an active employee has attendance.' }); if (!H.isDate(b.date)) return res.status(400).json({ message: 'Choose the date.' }); if (b.date > await SD.today(req.user.schoolId)) return res.status(422).json({ message: 'Attendance cannot be recorded for a future day.' });
     if (!['manual', 'badge', 'biometric'].includes(b.source || 'manual')) return res.status(400).json({ message: 'Unknown source.' });
     for (const k of ['checkIn', 'checkOut']) if (b[k] && !hhmm(b[k])) return res.status(400).json({ message: 'Times look like 07:45.' });
     if (b.checkIn && b.checkOut && H.toMin(b.checkOut) <= H.toMin(b.checkIn)) return res.status(400).json({ message: 'Check-out must be after check-in.' });
@@ -247,7 +247,7 @@ exports.markAttendance = async (req, res) => {
 };
 exports.listAttendance = async (req, res) => {
   try {
-    const sid = req.user.schoolId; const date = H.isDate(req.query.date) ? req.query.date : H.todayStr(); const emps = await Employee.find({ schoolId: sid, status: 'Active' }).sort({ name: 1 }); const att = new Map((await SAtt.find({ schoolId: sid, date })).map((a) => [String(a.employeeId), a]));
+    const sid = req.user.schoolId; const date = H.isDate(req.query.date) ? req.query.date : await SD.today(req.user.schoolId); const emps = await Employee.find({ schoolId: sid, status: 'Active' }).sort({ name: 1 }); const att = new Map((await SAtt.find({ schoolId: sid, date })).map((a) => [String(a.employeeId), a]));
     const lv = await Leave.find({ schoolId: sid, status: 'Approved', fromDate: { $lte: date }, toDate: { $gte: date } }); const lset = new Set(lv.map((l) => String(l.employeeId))); const ros = new Map((await Roster.find({ schoolId: sid, date })).map((r) => [String(r.employeeId), r]));
     res.json({ date, rows: emps.map((e) => ({ employeeId: e._id, code: e.code, name: e.name, kind: e.kind, onLeave: lset.has(String(e._id)), rostered: ros.get(String(e._id)) ? `${ros.get(String(e._id)).startTime}-${ros.get(String(e._id)).endTime}` : null, attendance: att.get(String(e._id)) || null })) });
   } catch (e) { fail(res, e); }
@@ -258,7 +258,7 @@ const closedPeriod = async (sid, period) => !!(await PayrollBatch.findOne({ scho
 exports.requestOvertime = async (req, res) => {
   try {
     const sid = req.user.schoolId; const b = req.body || {}; const e = await emp(sid, b.employeeId); if (!e) return res.status(404).json({ message: 'Employee not found' }); if (e.status !== 'Active') return res.status(422).json({ message: 'Only an active employee can have overtime.' });
-    if (!H.isDate(b.date) || b.date > H.todayStr()) return res.status(400).json({ message: 'Choose a day that has already happened.' }); const hours = Number(b.hours); if (!(hours >= 0.5 && hours <= 12) || (hours * 2) % 1 !== 0) return res.status(400).json({ message: 'Hours must be from 0.5 to 12, in halves.' });
+    if (!H.isDate(b.date) || b.date > await SD.today(req.user.schoolId)) return res.status(400).json({ message: 'Choose a day that has already happened.' }); const hours = Number(b.hours); if (!(hours >= 0.5 && hours <= 12) || (hours * 2) % 1 !== 0) return res.status(400).json({ message: 'Hours must be from 0.5 to 12, in halves.' });
     if (str(b.reason).length < 5) return res.status(400).json({ message: 'Say what the extra work was.' }); if (await closedPeriod(sid, b.date.slice(0, 7))) return res.status(422).json({ message: 'That month’s payroll is already final.' });
     const o = await Overtime.create({ schoolId: sid, employeeId: e._id, date: b.date, hours, reason: str(b.reason, 200), period: b.date.slice(0, 7), requestedByName: req.actorName || '', requestedBy: req.user.userId });
     await audit(req, { action: 'hr.overtime.request', entityType: 'OvertimeEntry', entityId: o._id, schoolId: sid, detail: { employee: e.code, hours } }); res.status(201).json({ overtime: o });

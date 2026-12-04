@@ -2,7 +2,7 @@
 const mongoose = require('../lib/pgdoc');
 const Position = require('../models/Position'); const Employee = require('../models/Employee'); const Contract = require('../models/EmployeeContract'); const Record = require('../models/EmployeeRecord');
 const Teacher = require('../models/Teacher'); const LeaveRequest = require('../models/LeaveRequest'); const StaffAdvance = require('../models/StaffAdvance'); const StaffAttendance = require('../models/StaffAttendance'); const PayrollRule = require('../models/PayrollRule'); const Overtime = require('../models/OvertimeEntry');
-const H = require('../utils/hr'); const { audit } = require('../utils/audit'); const { leaveBalances } = require('./hrOpsController');
+const H = require('../utils/hr'); const SD = require('../utils/schoolDay'); const { audit } = require('../utils/audit'); const { leaveBalances } = require('./hrOpsController');
 const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
@@ -183,7 +183,7 @@ exports.expiring = async (req, res) => {
 
 exports.overview = async (req, res) => {
   try {
-    const sid = req.user.schoolId; const today = H.todayStr(); const until = new Date(Date.now() + 60 * 864e5);
+    const sid = req.user.schoolId; const today = await SD.today(req.user.schoolId); const until = new Date(Date.now() + 60 * 864e5);
     const [emps, pendLeave, pendOt, pendAdv, drafts, att, expR, expC] = await Promise.all([Employee.find({ schoolId: sid }).select('status kind'), LeaveRequest.countDocuments({ schoolId: sid, status: 'Requested' }), Overtime.countDocuments({ schoolId: sid, status: 'Requested' }), StaffAdvance.countDocuments({ schoolId: sid, status: 'Requested' }), PayrollRule.countDocuments({ schoolId: sid, status: 'Draft' }), StaffAttendance.find({ schoolId: sid, date: today }).select('status'), Record.countDocuments({ schoolId: sid, kind: { $in: ['document', 'training'] }, expiresOn: { $lte: until } }), Contract.countDocuments({ schoolId: sid, status: 'Signed', endDate: { $ne: null, $lte: until } })]);
     const by = (k) => emps.reduce((o, e) => { o[e[k]] = (o[e[k]] || 0) + 1; return o; }, {});
     res.json({ headcount: { total: emps.filter((e) => e.status !== 'Separated').length, byStatus: by('status'), byKind: by('kind') }, pending: { leave: pendLeave, overtime: pendOt, advances: pendAdv, payrollRules: drafts }, expiring: expR + expC, today: att.reduce((o, a) => { o[a.status] = (o[a.status] || 0) + 1; return o; }, {}) });

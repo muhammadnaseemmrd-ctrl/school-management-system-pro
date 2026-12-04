@@ -144,6 +144,7 @@ app.use('/api/acting', require('./routes/actingRoutes'));
 app.use('/api/book-library', require('./routes/bookLibraryRoutes'));
 app.use('/api/inclusion', require('./routes/inclusionRoutes'));
 app.use('/api/learning', require('./routes/learningRoutes'));
+app.use('/api/capabilities', require('./routes/capabilityRoutes'));
 app.use('/api/assess', require('./routes/assessRoutes'));
 app.use('/api/omr', require('./routes/omrRoutes'));
 app.use('/api/early', require('./routes/earlyRoutes'));

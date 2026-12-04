@@ -3,12 +3,22 @@ import { CheckCircle2, XCircle, Clock, LogOut, Palmtree, CircleSlash, ChevronLef
 import { useLang } from '../../i18n/LanguageContext';
 
 // One colour language for attendance everywhere: green present, amber half day / late, red absent, blue leave
+//
+// A filled cell carries the status as text as well as colour, so the text has to be readable on
+// it. These fills used Tailwind's own emerald/orange/amber, which a school's theme then replaces
+// with the house palette — so the colour the code named and the colour on screen were different
+// ones, and white text sat between 1.7:1 and 4.2:1 against what actually rendered. Every fill is
+// now a house colour written out, deepened where white needed the room, so what the code says is
+// what the browser paints and each label clears 4.5:1 with white:
+//   Present  #2c776c  5.30     Half day #8a5a00  5.93     Leave  #2a5cac  6.51
+//   Late     #a5553f  5.29     Absent   #be123c  6.29
+// The grid is read by colour at a glance, so the hues are the house ones and stay distinct.
 export const STATUS = {
-  Present: { label: 'Present', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', cell: 'bg-emerald-500 text-white', soft: 'bg-emerald-50 border-emerald-200', dot: 'bg-emerald-500', icon: CheckCircle2 },
-  Late: { label: 'Late', chip: 'bg-orange-50 text-orange-800 border-orange-200', cell: 'bg-orange-400 text-white', soft: 'bg-orange-50 border-orange-200', dot: 'bg-orange-400', icon: Clock },
-  HalfDay: { label: 'Half day', chip: 'bg-amber-50 text-amber-800 border-amber-200', cell: 'bg-amber-400 text-white', soft: 'bg-amber-50 border-amber-200', dot: 'bg-amber-400', icon: LogOut },
-  Absent: { label: 'Absent', chip: 'bg-[#fff1f2] text-[#9f1239] border-[#fecdd3]', cell: 'bg-[#f43f5e] text-white', soft: 'bg-[#fff1f2] border-[#fecdd3]', dot: 'bg-[#f43f5e]', icon: XCircle },
-  Leave: { label: 'On leave', chip: 'bg-[#eef2f8] text-[#234c91] border-[#c9d6ea]', cell: 'bg-[#5b87c9] text-white', soft: 'bg-[#eef2f8] border-[#c9d6ea]', dot: 'bg-[#5b87c9]', icon: Palmtree },
+  Present: { label: 'Present', chip: 'bg-emerald-50 text-emerald-800 border-emerald-200', cell: 'bg-[#2c776c] text-white', soft: 'bg-emerald-50 border-emerald-200', dot: 'bg-emerald-500', icon: CheckCircle2 },
+  Late: { label: 'Late', chip: 'bg-orange-50 text-orange-800 border-orange-200', cell: 'bg-[#a5553f] text-white', soft: 'bg-orange-50 border-orange-200', dot: 'bg-orange-400', icon: Clock },
+  HalfDay: { label: 'Half day', chip: 'bg-amber-50 text-amber-800 border-amber-200', cell: 'bg-[#8a5a00] text-white', soft: 'bg-amber-50 border-amber-200', dot: 'bg-amber-400', icon: LogOut },
+  Absent: { label: 'Absent', chip: 'bg-[#fff1f2] text-[#9f1239] border-[#fecdd3]', cell: 'bg-[#be123c] text-white', soft: 'bg-[#fff1f2] border-[#fecdd3]', dot: 'bg-[#f43f5e]', icon: XCircle },
+  Leave: { label: 'On leave', chip: 'bg-[#eef2f8] text-[#234c91] border-[#c9d6ea]', cell: 'bg-[#2a5cac] text-white', soft: 'bg-[#eef2f8] border-[#c9d6ea]', dot: 'bg-[#5b87c9]', icon: Palmtree },
   None: { label: 'Not marked yet', chip: 'bg-[#f1f2f2] text-[#5b6b7b] border-[#e3e7e7]', cell: 'bg-[#f1f2f2] text-[#5b6b7b]', soft: 'bg-[#f7f6f2] border-[#e3e7e7]', dot: 'bg-[#a9b4bf]', icon: CircleSlash },
 };
 
