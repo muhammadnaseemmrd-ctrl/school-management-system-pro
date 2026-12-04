@@ -169,7 +169,7 @@ module.exports = async ({ log }) => {
   // hashes it will accept; tabs added later were not added to it, so screens existed that no
   // notification could reach. Anything the dashboard can render has to be reachable by link.
   for (const role of Object.keys(RENDERS)) {
-    if (!BY_LINK[role]) continue;                       // this dashboard accepts any hash
+    if (BY_LINK[role] === null) continue;               // this dashboard reads the hash with no fixed list
     const orphans = [...RENDERS[role]].filter((t) => !BY_LINK[role].has(t));
     log(orphans.length === 0, `every screen the ${role} dashboard can show is also reachable by link${orphans.length ? ` — missing from its list: ${orphans.join(', ')}` : ` (${RENDERS[role].size} screens)`}`);
   }

@@ -28,23 +28,56 @@ const call = async (m, p, tok, body) => {
   return { s: r.status, d };
 };
 
+// The four school roles come from the demo seed. Director, agent and superadmin do not exist in it
+// — which is exactly why they had no browser coverage — so they are created here through the API
+// before the walk, with passwords of our own, and then signed in through their own login pages.
 const LOGINS = {
-  admin: { email: 'admin@demo.school', password: 'Demo@1234' },
-  teacher: { email: 'sara.khan@demo.school', password: 'Teacher@123' },
-  student: { email: 'ayesha.khan@demo.school', password: 'Student@123' },
-  parent: { email: 'parent@demo.school', password: 'Parent@123' },
+  admin: { email: 'admin@demo.school', password: 'Demo@1234', at: '/login' },
+  teacher: { email: 'sara.khan@demo.school', password: 'Teacher@123', at: '/login' },
+  student: { email: 'ayesha.khan@demo.school', password: 'Student@123', at: '/login' },
+  parent: { email: 'parent@demo.school', password: 'Parent@123', at: '/login' },
+  superadmin: { email: 'owner@test.local', password: 'Super@12345', at: '/superadmin/login', noCode: true },
+  director: { email: 'qa.director@aulensia.test', password: 'Qa@Director1', at: '/director/login', noCode: true },
+  agent: { email: 'qa.agent@aulensia.test', password: 'Qa@Agent1234', at: '/agent/login', noCode: true },
+};
+
+// Make the two accounts the seed does not create. Idempotent: a second run reuses them.
+const ensureExtraRoles = async () => {
+  const sa = await call('POST', '/superadmin/login', null, { email: LOGINS.superadmin.email, password: LOGINS.superadmin.password });
+  const SA = sa.d && (sa.d.token || sa.d.accessToken);
+  if (!SA) { log(false, 'could not sign in as the platform owner, so director and agent cannot be created'); return; }
+  log(true, 'the platform owner signs in through the API');
+
+  const orgs = await call('GET', '/organizations', SA);
+  let org = ((orgs.d && (orgs.d.organizations || orgs.d.items)) || []).find((o) => o.name === 'QA Group');
+  if (!org) {
+    const made = await call('POST', '/organizations', SA, { name: 'QA Group', contactEmail: 'qa@aulensia.test' });
+    org = made.d && (made.d.organization || made.d);
+  }
+  log(!!(org && org._id), `a group exists for the director to hold${org && org._id ? '' : ' — it does not'}`);
+  if (org && org._id) {
+    const d = await call('POST', `/organizations/${org._id}/directors`, SA, {
+      name: 'QA Director', email: LOGINS.director.email, title: 'Director', password: LOGINS.director.password });
+    log([200, 201, 409, 400].includes(d.s), `the director account is in place -> ${d.s}`);
+  }
+  const a = await call('POST', '/superadmin/agents', SA, {
+    name: 'QA Agent', email: LOGINS.agent.email, commissionPercent: 10, password: LOGINS.agent.password });
+  log([200, 201, 400, 409].includes(a.s), `the agent account is in place -> ${a.s}`);
 };
 
 const BROKEN = /(something went wrong|failed to (load|fetch)|unexpected error|cannot read propert|\[object object\]|undefined is not|internal server error|not for this institution)/i;
 
 const signIn = async (pg, role) => {
   const L = LOGINS[role];
-  await pg.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`${BASE}${L.at}`, { waitUntil: 'domcontentloaded' });
   await pg.fill('input[type=email]', L.email);
   await pg.fill('input[type=password]', L.password);
-  const code = pg.locator('input[name=schoolCode], input[placeholder*="code" i]').first();
-  if (await code.count()) await code.fill('DEMO01');
-  await pg.click('button[type=submit]');
+  if (!L.noCode) {
+    const code = pg.locator('input[name=schoolCode], input[placeholder*="code" i]').first();
+    if (await code.count()) await code.fill('DEMO01');
+  }
+  // A <button> inside a form submits by default, so several of these pages omit type="submit".
+  await pg.click('form button:not([type=button])');
   await pg.waitForURL(new RegExp(`/${role}`), { timeout: 30000 });
   await pg.waitForTimeout(2200);
 };
@@ -71,6 +104,8 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const summary = {};
+  console.log('\n=== accounts the seed does not make ===');
+  await ensureExtraRoles();
 
   for (const role of Object.keys(LOGINS)) {
     const tabs = [...(ALL[role] || [])].sort();

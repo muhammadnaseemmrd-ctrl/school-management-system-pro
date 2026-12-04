@@ -218,7 +218,18 @@ export default function DirectorDashboard() {
   const [make, setMake] = useState(null);
   const [busy, setBusy] = useState(false);
   const [creds, setCreds] = useState(null);
-  const [tab, setTab] = useState('schools');
+  // The group office is reached from a notification like any other screen: the acting-session notice
+  // points at #/sessions. Without this the hash was ignored and every link opened Schools.
+  const validTabs = ['schools', 'finance', 'sessions', 'guide'];
+  const tabFromHash = () => {
+    const h = (window.location.hash || '').replace(/^#\/?/, '');
+    return validTabs.includes(h) ? h : null;
+  };
+  const [tab, setTab] = useState(() => tabFromHash() || 'schools');
+  useEffect(() => {
+    const url = `${window.location.pathname}#/${tab}`;
+    if (window.location.hash !== `#/${tab}`) window.history.replaceState(window.history.state, '', url);
+  }, [tab]);
   const [kinds, setKinds] = useState([]);
   useEffect(() => { apiClient.get('/director/institution-types').then((r) => setKinds(r.data.types || [])).catch(() => {}); }, []);
 

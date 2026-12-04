@@ -54,11 +54,16 @@ for (const role of Object.keys(FILE)) {
   const src = fs.readFileSync(p, 'utf8');
   RENDERS[role] = new Set([...src.matchAll(/(?:activeTab|activeSubTab|tab)\s*===\s*'([\w-]+)'/g)].map((m) => m[1]));
   const v = src.match(/validTabs\s*=\s*\[([^\]]*)\]/);
-  BY_LINK[role] = v ? new Set([...v[1].matchAll(/'([\w-]+)'/g)].map((x) => x[1])) : null;   // null means every hash is accepted
+  // A dashboard that never looks at location.hash cannot open any link, whatever tabs it has. That
+  // was true of the group office until a notification about an acting session was found opening the
+  // Schools page instead, so "no list" now means "reads the hash freely", not "accepts anything".
+  const readsHash = /location\.hash/.test(src);
+  BY_LINK[role] = v ? new Set([...v[1].matchAll(/'([\w-]+)'/g)].map((x) => x[1]))
+    : (readsHash ? null : new Set());
 }
 
 const openableByLink = (role, tab) => {
-  if (!BY_LINK[role]) return (ALL[role] || new Set()).has(tab);
+  if (BY_LINK[role] === null) return (ALL[role] || new Set()).has(tab);   // reads the hash, no fixed list
   return BY_LINK[role].has(tab);
 };
 

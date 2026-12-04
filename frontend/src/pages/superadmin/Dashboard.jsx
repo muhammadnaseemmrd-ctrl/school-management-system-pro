@@ -39,7 +39,17 @@ const TABS = [['overview', 'Platform Overview', BarChart3], ['schools', 'Schools
 const emptyForm = { name: '', code: '', email: '', phone: '', city: '', adminName: '', adminEmail: '', adminPassword: '', plan: 'free', subscriptionExpiresAt: '', timezone: 'Asia/Karachi' };
 
 const SuperAdminDashboard = () => {
-  const [tab, setTab] = useState(() => localStorage.getItem('superadminActiveTab') || 'overview');
+  // A notification has to be able to open these screens. Without reading the hash the tab came
+  // only from localStorage, so every link landed on overview.
+  const validTabs = ['agents', 'bookLibrary', 'commissions', 'ledger', 'offers', 'ops', 'organizations', 'overview', 'payments', 'plans', 'sales', 'schools', 'security'].map(String);
+  const tabFromHash = () => {
+    const h = (window.location.hash || '').replace(/^#\/?/, '');
+    return validTabs.includes(h) ? h : null;
+  };
+  const [tab, setTab] = useState(() => tabFromHash() || localStorage.getItem('superadminActiveTab') || 'overview');
+  useEffect(() => {
+    if (window.location.hash !== `#/${tab}`) window.history.replaceState(window.history.state, '', `${window.location.pathname}#/${tab}`);
+  }, [tab]);
   const mainRef = useScrollTop(tab);
   const [open, setOpen] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
   const [stats, setStats] = useState(null);

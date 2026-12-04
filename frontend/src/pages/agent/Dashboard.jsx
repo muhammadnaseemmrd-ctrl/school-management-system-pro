@@ -233,7 +233,17 @@ const Profile = ({ me, onSaved }) => {
 
 const AgentDashboard = () => {
   const { t } = useLang();
-  const [tab, setTab] = useState(() => localStorage.getItem('agentActiveTab') || 'overview');
+  // A notification has to be able to open these screens. Without reading the hash the tab came
+  // only from localStorage, so every link landed on overview.
+  const validTabs = ['earnings', 'overview', 'payments', 'profile', 'schools', 'share'].map(String);
+  const tabFromHash = () => {
+    const h = (window.location.hash || '').replace(/^#\/?/, '');
+    return validTabs.includes(h) ? h : null;
+  };
+  const [tab, setTab] = useState(() => tabFromHash() || localStorage.getItem('agentActiveTab') || 'overview');
+  useEffect(() => {
+    if (window.location.hash !== `#/${tab}`) window.history.replaceState(window.history.state, '', `${window.location.pathname}#/${tab}`);
+  }, [tab]);
   const [me, setMe] = useState(null);
   useEffect(() => { localStorage.setItem('agentActiveTab', tab); }, [tab]);
   useEffect(() => { apiClient.get('/agent/me').then((r) => setMe(r.data.agent)).catch(() => {}); }, []);
