@@ -23,6 +23,7 @@ import StudentDashboard from '../pages/student/Dashboard';
 import ParentDashboard from '../pages/parent/Dashboard';
 import DirectorDashboard from '../pages/director/Dashboard';
 import { SpaceList, SpaceActivities } from './Learning';
+import Results from './Results';
 
 // Routes that now have a screen of their own rather than a dashboard behind them (M02). Anything
 // not listed here still falls through to the dashboard that owns it, which is how the tree grows
@@ -31,6 +32,7 @@ const OWN_SCREEN = {
   '/app/learning/spaces': SpaceList,
   '/app/learning/spaces/:spaceId/activities': SpaceActivities,
   '/app/learning/spaces/:spaceId': SpaceActivities,
+  '/app/children/:studentId/learning': Results,
 };
 
 const BY_ROLE = {

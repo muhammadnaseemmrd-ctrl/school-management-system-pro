@@ -17,6 +17,7 @@ const Class = require('../models/Class');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
 const L = require('../utils/learning/spaces');
+const G = require('../utils/learning/grades');
 
 const bad = (res, code, message) => res.status(code).json({ message });
 
@@ -199,5 +200,61 @@ exports.sweep = async (req, res) => {
     if (req.user.role !== 'admin') return bad(res, 403, 'Only the office can run this.');
     const result = await L.sweep(req.user.schoolId, { spaces: 25, perSpace: 100 });
     res.json({ ...result, note: 'A slice of the work, done again safely. Run it until nothing changes.' });
+  } catch (e) { sendFailure(res, e); }
+};
+
+/**
+ * GET /api/learning/results/:studentId — one record of what a learner achieved (M04).
+ *
+ * Assembled from the exam marks, the quiz attempts and the scanned sheets that already hold it, and
+ * stored nowhere. A learner and their family see only what has been released; staff see everything
+ * with the publication state attached, so a teacher can tell a held-back result from a missing one.
+ */
+exports.results = async (req, res) => {
+  try {
+    const { role, userId, schoolId } = req.user;
+    const studentId = String(req.params.studentId);
+
+    if (role === 'student' && String(userId) !== studentId) {
+      return bad(res, 403, 'You can only see your own results.');
+    }
+
+    if (role === 'parent') {
+      // The same right that governs marks everywhere else governs them here. A guardian who may see
+      // their child but not their marks is told so, rather than shown an empty list that reads as
+      // "no results yet".
+      const Parent = require('../models/Parent');
+      const guardianRights = require('../utils/guardianRights');
+      const parent = await Parent.findById(userId);
+      const mine = parent && (parent.children || []).some((c) => String(c) === studentId);
+      if (!mine) return bad(res, 403, 'That child is not linked to your account.');
+      const rightsBy = await guardianRights.resolveForParent(schoolId, parent, [studentId]);
+      const r = rightsBy.get(studentId);
+      if (!r || !r.rights || !r.rights.viewMarks) {
+        return bad(res, 403, 'Your account is not set up to see this child\u2019s marks. The school office can change that.');
+      }
+    }
+
+    if (role === 'teacher') {
+      const reach = await reachableClassIds(req);
+      const student = await Student.findOne({ _id: studentId, schoolId });
+      if (!student) return bad(res, 404, 'That learner could not be found.');
+      if (reach && !reach.includes(String(student.classId))) return bad(res, 403, 'That learner is not in one of your classes.');
+    }
+
+    const forLearner = role === 'student' || role === 'parent';
+    const results = await G.resultsFor(schoolId, studentId, { forLearner });
+
+    res.json({
+      studentId,
+      results,
+      summary: G.summarise(results),
+      note: forLearner
+        ? 'Only results the school has released are shown here.'
+        : 'Every result, with where it came from and whether it has been released. Nothing here is stored: it is read from the exam, quiz and scan records each time.',
+      // Said once, plainly, because it is a real gap rather than an oversight.
+      gaps: role === 'student' || role === 'parent' ? undefined
+        : ['A paper exam mark has no release step: once entered it is readable by whoever may read it.'],
+    });
   } catch (e) { sendFailure(res, e); }
 };

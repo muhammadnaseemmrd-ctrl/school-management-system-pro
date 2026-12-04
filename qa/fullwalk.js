@@ -214,6 +214,7 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
       ['teacher', '/app/approvals/pending', /approve|change|pending|nothing/i],
       ['director', '/app/acting/sessions', /account|session|used|nothing/i],
       ['parent', cid && `/app/children/${cid}/fees`, /fee|paid|unpaid|due|amount/i],
+      ['parent', cid && `/app/children/${cid}/learning`, /result|quiz|exam|nothing yet|released/i],
       ['parent', cid && `/app/children/${cid}/school-life/timetable`, /timetable|monday|published/i],
     ];
     for (const [role, url, want] of CASES) {

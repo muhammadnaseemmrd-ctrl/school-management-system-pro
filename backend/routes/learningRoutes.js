@@ -12,6 +12,7 @@ router.get('/spaces/:id', c.getSpace);
 router.get('/spaces/:id/activities', c.listActivities);
 router.get('/activities/:id', c.getActivity);
 router.patch('/activities/:id', c.updateActivity);
+router.get('/results/:studentId', c.results);
 router.post('/sweep', c.sweep);
 
 module.exports = router;

@@ -167,4 +167,76 @@ module.exports = async ({ call, expect, log, tokens }) => {
     { $match: { n: { $gt: 1 } } },
   ]).catch(() => []);
   log(!dupes.length, `no piece of work is listed twice${dupes.length ? ` (${dupes.length} duplicated)` : ''}`);
+
+  /* ══════════════════════════════════════════════════════════════════════════════════════════
+     M04: one record of achievement, assembled and never stored
+     ══════════════════════════════════════════════════════════════════════════════════════════ */
+  log(true, '--- one record of what a learner achieved ---');
+
+  const kids = await call('GET', '/parents/me/children', T.parent);
+  const child = ((kids.data && kids.data.children) || [])[0];
+  log(!!child, 'there is a child to look at');
+  if (!child) return;
+  const childId = child._id;
+
+  const staffView = await expect('the office opens a learner\u2019s results', call('GET', `/learning/results/${childId}`, T.admin));
+  log(Array.isArray(staffView.data.results), `the results come back as one list (${(staffView.data.results || []).length})`);
+  log(!!staffView.data.summary && typeof staffView.data.summary.total === 'number', 'with a summary over all of it');
+  log(/read from the exam, quiz and scan records/i.test(String(staffView.data.note)), 'and it says plainly that nothing here is stored');
+  log(Array.isArray(staffView.data.gaps) && staffView.data.gaps.length > 0, 'and names the gap it knows about rather than hiding it');
+
+  for (const r of staffView.data.results || []) {
+    log(['Marks', 'AssessAttempt', 'OmrScan'].includes(r.source), `  a result names the record it came from (${r.source})`);
+    break;
+  }
+
+  // Nothing is written: asking twice gives the same answer, and no table grew.
+  const Activity2 = mongoose.model('Activity');
+  const before = await Activity2.countDocuments({});
+  const twice = await call('GET', `/learning/results/${childId}`, T.admin);
+  const after = await Activity2.countDocuments({});
+  log((twice.data.results || []).length === (staffView.data.results || []).length, 'asking twice gives the same answer');
+  log(before === after, 'and reading results writes nothing');
+
+  /* ── who may see a result ────────────────────────────────────────────────────────────────── */
+  const ownResults = await call('GET', `/learning/results/${childId}`, T.student);
+  log(ownResults.status === 200, `a learner can read their own results -> ${ownResults.status}`);
+  log(/only results the school has released/i.test(String(ownResults.data && ownResults.data.note)),
+    'and is told that only released results are shown');
+
+  const sibling = ((kids.data && kids.data.children) || [])[1];
+  if (sibling && String(sibling._id) !== String(childId)) {
+    const other = await call('GET', `/learning/results/${sibling._id}`, T.student);
+    log(other.status === 403, `a learner cannot read another child\u2019s results -> ${other.status}`);
+  }
+
+  const familyView = await call('GET', `/learning/results/${childId}`, T.parent);
+  log([200, 403].includes(familyView.status), `a parent reading their child\u2019s results -> ${familyView.status} (the marks right decides)`);
+  if (familyView.status === 200) {
+    const unpublished = (familyView.data.results || []).filter((r) => !r.published);
+    log(unpublished.length === 0, `and a family is shown nothing that has not been released (${unpublished.length} unreleased)`);
+  }
+
+  const strangerChild = await mongoose.model('Student').findOne({ _id: { $ne: childId } });
+  if (strangerChild) {
+    const r = await call('GET', `/learning/results/${strangerChild._id}`, T.parent);
+    log(r.status === 403, `a parent cannot read a child who is not theirs -> ${r.status}`);
+  }
+
+  /* ── a held-back quiz is not a grade ─────────────────────────────────────────────────────── */
+  const Assessment = mongoose.model('Assessment');
+  const held = await Assessment.findOne({ 'release.state': { $ne: 'Released' } });
+  if (held) {
+    const seenByStaff = (staffView.data.results || []).some((r) => String(r.ofId) === String(held._id));
+    const learnerList = await call('GET', `/learning/results/${childId}`, T.student);
+    const seenByLearner = ((learnerList.data && learnerList.data.results) || []).some((r) => String(r.ofId) === String(held._id));
+    log(!seenByLearner, 'a quiz the school is still holding back does not appear in a learner\u2019s results');
+    if (seenByStaff) log(true, 'though staff can see it, marked as not released');
+  } else log(true, 'every quiz in this school is already released, so there is nothing held back to check');
+
+  /* ── a percentage is never invented ──────────────────────────────────────────────────────── */
+  const odd = (staffView.data.results || []).filter((r) => r.percent !== null && (!Number.isFinite(r.max) || r.max <= 0));
+  log(odd.length === 0, `no result shows a percentage worked out from a total that is not there (${odd.length})`);
+  const over = (staffView.data.results || []).filter((r) => Number.isFinite(r.got) && Number.isFinite(r.max) && r.max > 0 && r.got > r.max);
+  log(over.length === 0, `and no result is above the total it was out of (${over.length})`);
 };
