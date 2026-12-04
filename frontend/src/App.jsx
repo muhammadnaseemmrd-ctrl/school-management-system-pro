@@ -36,6 +36,7 @@ const DirectorDashboard = lazy(() => import('./pages/director/Dashboard'));
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
 import CanonicalShell from './app/CanonicalShell';
+import FeaturePage from './pages/FeaturePage';
 import { ROUTES as CANONICAL_ROUTES } from './app/routes';
 import Navbar from './components/Navbar';
 import ActingBanner from './components/acting/ActingBanner';
@@ -119,6 +120,7 @@ function App() {
           <Route path="/annual/:code" element={<AnnualReportPage />} />
           <Route path="/courses/:code" element={<Courses />} />
           <Route path="/courses/:code/:slug" element={<Courses />} />
+          <Route path="/features/:slug" element={<FeaturePage />} />
           <Route path="/learn" element={<Learn />} />
           <Route path="/driver" element={<Driver />} />
           <Route

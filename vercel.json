@@ -18,6 +18,26 @@
       "destination": "/api/index"
     },
     {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/about",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/features/:slug",
+      "destination": "/api/index"
+    },
+    {
       "source": "/((?!api/|uploads/).*)",
       "destination": "/index.html"
     }
@@ -90,6 +110,17 @@
     {
       "path": "/api/cron/security",
       "schedule": "0 4 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(app|admin|teacher|student|parent|director|agent|superadmin|login|register|verify|verify-transcript|verify-credential|proposal|sponsor|alumni|campaigns|service|annual)(/.*)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
     }
   ]
 }

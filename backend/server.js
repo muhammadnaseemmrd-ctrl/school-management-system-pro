@@ -191,12 +191,22 @@ app.get('/api/health', (req, res) => {
   res.json({ message: 'Server is running' });
 });
 
+// What a crawler reads (M09). robots.txt and sitemap.xml are built from the one list of public
+// pages, so what the site claims and what it offers for indexing cannot drift apart.
+const seo = require('./controllers/seoController');
+app.get('/robots.txt', seo.robots);
+app.get('/sitemap.xml', seo.sitemap);
+app.use(seo.indexingHeaders);
+
 // Serve the built React app (single-service deployment).
 // Enabled automatically when frontend/dist exists (e.g. after `npm run build`).
 const distDir = path.join(__dirname, '..', 'frontend', 'dist');
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir, { maxAge: '1h', index: false }));
   app.get(/^\/(?!api\/|uploads\/|socket\.io\/).*/, (req, res) => {
+    // A public page is served with its own title, description and structured data. Every other
+    // address gets the ordinary shell, exactly as before.
+    if (seo.renderPublicPage(req, res)) return;
     res.sendFile(path.join(distDir, 'index.html'));
   });
 }

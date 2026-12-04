@@ -8,6 +8,13 @@ const admissions = require('../controllers/admissionController');
 const studioIssue = require('../controllers/studioIssueController');
 
 // Check a printed document by the reference in its QR code (PRD E12). Rate limited, no sign-in, nothing personal beyond a masked name.
+// The public pages, from the same list that builds robots.txt and the sitemap, so the words on a
+// page and the words a crawler is given cannot drift apart (M09).
+const seoPages = require('../utils/seo/pages');
+router.get('/pages', (req, res) => res.json({
+  pages: seoPages.PUBLIC_PAGES.map((p) => ({ path: p.path, title: p.title, description: p.description, h1: p.h1, body: p.body || [] })),
+}));
+
 router.get('/verify/:token', lookupLimiter, studioIssue.verify);
 // Training: public course page, honest checkout, certificate check and sponsor report (PRD E17)
 const trL = require('../controllers/trLearnController');
