@@ -154,6 +154,31 @@ async function writeLines(j) {
     schoolId: j.schoolId, journalId: j._id, journalNo: j.number, seq: i + 1, date: j.date, ym: j.ym, code: l.code, kind: accounts.get(l.code).kind, debit: l.debit, credit: l.credit,
     memo: l.memo || '', ...(l.fundId ? { fundId: l.fundId } : {}), ...(l.campusId ? { campusId: l.campusId } : {}), ...(l.costCentre ? { costCentre: l.costCentre } : {}), sourceType: j.sourceType || '',
   }));
+  // The ordinary path writes the lines and the posted mark in one transaction (M01.5): either the
+  // journal is posted with every line under it, or nothing happened at all. Before this it was only
+  // re-runnable — an interruption left a journal stuck in 'posting' with some of its lines written,
+  // and the ledger relied on a sweep to come back and finish it.
+  const already = await AcLine.countDocuments({ schoolId: j.schoolId, journalId: j._id });
+  if (already === 0) {
+    const NOT_POSTING = Symbol('journal left posting state');
+    try {
+      return await mongoose.withTransaction(async () => {
+        await AcLine.insertMany(rows, { ordered: false });
+        const upd = await AcJournal.updateOne({ _id: j._id, status: 'posting' }, { $set: { status: 'posted', postedAt: new Date(), hash: E.journalHash(j.number, j.date, j.lines) } });
+        // If the journal is no longer being posted, its lines have no business existing: throwing
+        // here rolls them back, which is what the old path could not do.
+        if (!upd.matchedCount) throw NOT_POSTING;
+        if (j.reversalOf) await AcJournal.updateOne({ _id: j.reversalOf, reversedBy: null }, { $set: { reversedBy: j._id } });
+        return true;
+      });
+    } catch (e) {
+      if (e === NOT_POSTING) return false;
+      throw e;
+    }
+  }
+
+  // The repair path, for journals left half-written by a run from before this change. A failed
+  // statement would poison a transaction, so this one deliberately stays outside of one.
   try { await AcLine.insertMany(rows, { ordered: false }); } catch (e) { if (!(S.isDup(e) || (e.writeErrors && e.writeErrors.every((w) => w.code === 11000)) || /duplicate|unique/i.test(e.message || ''))) throw e; }
   const have = await AcLine.countDocuments({ schoolId: j.schoolId, journalId: j._id });
   if (have !== rows.length) throw new Error(`Journal ${j.number}: ${have} of ${rows.length} lines written`);

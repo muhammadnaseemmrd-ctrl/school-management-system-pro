@@ -64,6 +64,9 @@ const TeacherDashboard = () => {
   });
   const mainRef = useScrollTop(activeTab);
 
+  // Inside the canonical /app tree, Back moves between addresses and must not be trapped.
+  const inCanonicalTree = typeof window !== 'undefined' && window.location.pathname.startsWith('/app');
+
   useEffect(() => {
     // Ensure hash is set on initial mount
     const tabFromHash = getTabFromHash();
@@ -72,7 +75,7 @@ const TeacherDashboard = () => {
     window.history.replaceState({ tab: initialTab, sentinel: 0 }, '', pageUrl);
     // Fill the history stack with 30 sentinel entries so the back button
     // can never escape to Google or any external page
-    for (let i = 1; i <= 30; i++) {
+    if (!inCanonicalTree) for (let i = 1; i <= 30; i++) {
       window.history.pushState({ tab: initialTab, sentinel: i }, '', pageUrl);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -80,11 +83,12 @@ const TeacherDashboard = () => {
   useEffect(() => {
     localStorage.setItem('teacherActiveTab', activeTab);
     // Keep hash in sync when tab changes programmatically
-    window.history.pushState({ tab: activeTab }, '', `${window.location.pathname}#/${activeTab}`);
+    (inCanonicalTree ? window.history.replaceState : window.history.pushState).call(window.history, { tab: activeTab }, '', `${window.location.pathname}${window.location.search}#/${activeTab}`);
   }, [activeTab]);
 
   useEffect(() => {
     const handlePopState = (e) => {
+      if (inCanonicalTree) return;
       const pageUrl = `${window.location.pathname}#/${activeTab}`;
       // Replenish sentinel stack — push 5 entries back each time to keep the buffer deep
       for (let i = 0; i < 5; i++) {

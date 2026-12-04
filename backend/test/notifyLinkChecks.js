@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ALL, RENDERS, BY_LINK, openableByLink } = require('./lib/dashboardTabs');
-const { resolve } = require('./lib/resolveLink');
+const { resolve, canonicalise, routes, legacyToCanonical, mayOpen, screenFor, routeFor, trail } = require('./lib/resolveLink');
 
 const ROOT = path.join(__dirname, '..');
 const SKIP_DIRS = new Set(['node_modules', 'test', '.git']);
@@ -173,4 +173,92 @@ module.exports = async ({ log }) => {
     const orphans = [...RENDERS[role]].filter((t) => !BY_LINK[role].has(t));
     log(orphans.length === 0, `every screen the ${role} dashboard can show is also reachable by link${orphans.length ? ` — missing from its list: ${orphans.join(', ')}` : ` (${RENDERS[role].size} screens)`}`);
   }
+
+  /* ─────────────── M01: the canonical route tree and its aliases ─────────────── */
+  log(true, '--- the canonical tree: every screen has an address, and every old link still opens ---');
+
+  log(routes.length >= 15, `the registry declares ${routes.length} canonical routes`);
+
+  // INT-001: one registry, and nothing in it is malformed.
+  const malformed = routes.filter((r) => !/^\/app(\/|$)/.test(r.path) || !Array.isArray(r.roles) || !r.roles.length || !r.title);
+  log(malformed.length === 0, `every route starts at /app, names who may open it and has a title${malformed.length ? ` — ${malformed.map((m) => m.path).join(', ')}` : ''}`);
+
+  const dupes = routes.map((r) => r.path).filter((p, i, a) => a.indexOf(p) !== i);
+  log(dupes.length === 0, `no address is declared twice${dupes.length ? ` — ${dupes.join(', ')}` : ''}`);
+
+  // INT-003: the fourteen legacy keys the crosswalk verified must each have an alias that resolves.
+  const CROSSWALK = [
+    ['teacher', 'assessments'], ['teacher', 'termPapers'], ['teacher', 'omr'], ['teacher', 'homework'],
+    ['teacher', 'bookShelf'], ['teacher', 'pendingChanges'], ['student', 'quizzes'], ['parent', 'quizzes'],
+    ['parent', 'timetable'], ['parent', 'fees'], ['admin', 'omr'], ['admin', 'feesCenter'],
+    ['admin', 'studio'], ['director', 'sessions'],
+  ];
+  let aliased = 0;
+  for (const [role, tab] of CROSSWALK) {
+    const target = legacyToCanonical[`${role}#${tab}`];
+    if (!target) { log(false, `the legacy screen ${role}#${tab} has no canonical address, so the crosswalk cannot be honoured`); continue; }
+    aliased++;
+    // and the canonical address must be openable by the role that used to reach the old one
+    const concrete = target.split('?')[0].replace(/:\w+/g, 'x');
+    log(mayOpen(concrete, role), `  ${role}#${tab} -> ${target}, and a ${role} may open it`);
+  }
+  log(aliased === CROSSWALK.length, `all ${CROSSWALK.length} legacy screens from the crosswalk have a canonical address`);
+
+  // INT-013: a route refuses a role that has no business on it.
+  const refusals = [['/app/finance', 'student'], ['/app/finance', 'parent'], ['/app/acting/sessions', 'teacher'],
+                    ['/app/approvals/pending', 'student'], ['/app/children/x/fees', 'teacher']];
+  let shut = 0;
+  for (const [p, role] of refusals) { if (!mayOpen(p, role)) shut++; else log(false, `a ${role} can open ${p}`); }
+  log(shut === refusals.length, `${shut} of ${refusals.length} canonical routes refuse the wrong role`);
+
+  // INT-014: a stored link still opens, and can also be offered at its new address.
+  const stored = [
+    ['/admin/dashboard#/feesCenter', 'admin', '/app/finance'],
+    ['/teacher/dashboard#/pendingChanges', 'teacher', '/app/approvals/pending'],
+    ['/director/dashboard#/sessions', 'director', '/app/acting/sessions'],
+    ['/admin/dashboard#/studio', 'admin', '/app/studio/templates'],
+  ];
+  for (const [link, role, want] of stored) {
+    const old = resolve(link, role);
+    log(!!old && old.path === `/${role}/dashboard`, `the stored link ${link} still opens the dashboard it always did`);
+    const neu = canonicalise(link, role);
+    log(!!neu && neu.path === want, `  and the same notification can be offered at ${want}${neu ? '' : ' — it cannot'}`);
+  }
+
+  // A route that names a record cannot be built without that record's id.
+  log(canonicalise('/parent/dashboard#/fees', 'parent') === null,
+    'a route that names a child is not built without the child, rather than built with a hole in it');
+  const withChild = canonicalise('/parent/dashboard#/fees', 'parent', { studentId: 'abc123' });
+  log(!!withChild && withChild.path === '/app/children/abc123/fees', 'and with the child it names them in the address (INT-005)');
+
+  // INT-008: every route can say what it is inside of.
+  const deep = trail('/app/children/:studentId/fees');
+  log(deep.length >= 2 && deep[0].path === '/app/children', `a deep address knows its trail: ${deep.map((t) => t.title).join(' > ')}`);
+  const orphans = routes.filter((r) => r.parent && !routes.some((x) => x.path === r.parent));
+  log(orphans.length === 0, `no route points at a parent that does not exist${orphans.length ? ` — ${orphans.map((o) => o.path).join(', ')}` : ''}`);
+
+  // Every screen a canonical route claims to render must be a screen that dashboard really has.
+  let wrongScreen = 0;
+  for (const r of routes) {
+    for (const [role, tab] of Object.entries(r.screen || {})) {
+      if (!ALL[role] || !ALL[role].has(tab)) { wrongScreen++; log(false, `${r.path} says it shows the ${role} screen "${tab}", which does not exist`); }
+    }
+    for (const byRole of Object.values(r.types || {})) {
+      for (const [role, tab] of Object.entries(byRole)) {
+        if (!ALL[role] || !ALL[role].has(tab)) { wrongScreen++; log(false, `${r.path} says it shows the ${role} screen "${tab}", which does not exist`); }
+      }
+    }
+  }
+  log(wrongScreen === 0, 'every screen a canonical route renders is a screen that dashboard actually has');
+
+  // And it must be openable by link, or the address leads to the dashboard's default page.
+  let unopenable = 0;
+  for (const r of routes) {
+    for (const [role, tab] of Object.entries(r.screen || {})) {
+      if (ALL[role] && ALL[role].has(tab) && !openableByLink(role, tab)) {
+        unopenable++; log(false, `${r.path} renders ${role}#${tab}, which that dashboard will not open from a link`);
+      }
+    }
+  }
+  log(unopenable === 0, 'and every one of them can be opened from a link');
 };

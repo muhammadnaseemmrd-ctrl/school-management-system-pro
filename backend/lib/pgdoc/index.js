@@ -29,6 +29,20 @@ const api = {
   modelNames: () => registry.names(),
   isValidObjectId: (v) => v instanceof ObjectId || (typeof v === 'string' && HEX24.test(v)),
   set() {},
+  /**
+   * Run everything inside fn in one database transaction (M01.5). Mongoose spells this
+   * `session.withTransaction`; here any query issued inside the callback joins automatically, so
+   * existing model code needs no change — only wrapping.
+   *
+   *   await mongoose.withTransaction(async () => {
+   *     const j = await AcJournal.create({ ... });
+   *     await AcLine.insertMany(lines.map((l) => ({ ...l, journalId: j._id })));
+   *   });
+   *
+   * Throwing anywhere inside rolls all of it back.
+   */
+  withTransaction: (fn) => db.withTransaction(fn),
+  inTransaction: () => db.inTransaction(),
   async connect(uri) {
     loadModels();
     await db.connect(uri);

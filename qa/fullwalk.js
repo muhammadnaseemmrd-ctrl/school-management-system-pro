@@ -203,6 +203,75 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
     await ctx.close();
   } else log(false, 'could not set up the bell check');
 
+  /* ─────────── M01: the canonical tree opens in a real browser ─────────── */
+  console.log('\n=== the canonical /app tree ===');
+  {
+    const kid = ((await call('GET', '/parents/me/children', Ptok)).d || {}).children || [];
+    const cid = kid[0] && kid[0]._id;
+    const CASES = [
+      ['admin', '/app/finance', /fee|collection|challan|invoice|paid/i],
+      ['admin', '/app/studio/templates', /template|design|document|studio/i],
+      ['teacher', '/app/approvals/pending', /approve|change|pending|nothing/i],
+      ['director', '/app/acting/sessions', /account|session|used|nothing/i],
+      ['parent', cid && `/app/children/${cid}/fees`, /fee|paid|unpaid|due|amount/i],
+      ['parent', cid && `/app/children/${cid}/school-life/timetable`, /timetable|monday|published/i],
+    ];
+    for (const [role, url, want] of CASES) {
+      if (!url) { log(false, `${role}: no child id, so the canonical child route could not be checked`); continue; }
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const pg = await ctx.newPage();
+      try {
+        await signIn(pg, role);
+        await pg.goto('about:blank');
+        await pg.goto(BASE + url, { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(2600);
+        const st = await panelState(pg);
+        const here = pg.url().replace(BASE, '');
+        log(here.startsWith(url), `${role}: ${url} stays at its own address (${here.split('#')[0]})`);
+        log(!BROKEN.test(st.text) && st.words > 12, `  and it renders (${st.words} words)`);
+        log(want.test(st.text), `  and it shows the right screen`);
+      } catch (e) { log(false, `${role} ${url}: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
+      await ctx.close();
+    }
+
+    // INT-002: Back moves between canonical addresses, and still cannot leave a dashboard.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const pg = await ctx.newPage();
+      try {
+        await signIn(pg, 'admin');
+        await pg.goto('about:blank');
+        await pg.goto(BASE + '/app/finance', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2200);
+        await pg.goto(BASE + '/app/studio/templates', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2200);
+        await pg.goBack(); await pg.waitForTimeout(2000);
+        const back = pg.url().replace(BASE, '');
+        log(back.startsWith('/app/finance'), `Back inside /app returns to the previous address (${back.split('#')[0]})`);
+        await pg.goForward(); await pg.waitForTimeout(2000);
+        log(pg.url().includes('/app/studio/templates'), 'and Forward goes on again');
+
+        // outside the tree the trap must still hold, or Back leaves the app
+        await pg.goto('about:blank');
+        await pg.goto(BASE + '/admin/dashboard#/students', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2400);
+        await pg.goBack(); await pg.waitForTimeout(1800);
+        log(pg.url().includes('/admin/dashboard'), 'and on a dashboard Back still cannot leave the app');
+      } catch (e) { log(false, `Back navigation: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
+      await ctx.close();
+    }
+
+    // and a route refuses the wrong role rather than showing it something
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const pg = await ctx.newPage();
+    try {
+      await signIn(pg, 'student');
+      await pg.goto('about:blank');
+      await pg.goto(BASE + '/app/finance', { waitUntil: 'domcontentloaded' });
+      await pg.waitForTimeout(2400);
+      const st = await panelState(pg);
+      log(/not yours to open|cannot open/i.test(st.text), 'a student asking for /app/finance is refused in words, not shown it');
+    } catch (e) { log(false, `student /app/finance: ${String(e.message).split('\n')[0].slice(0, 80)}`); }
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   for (const [r, s] of Object.entries(summary)) {

@@ -35,6 +35,8 @@ const DirectorDashboard = lazy(() => import('./pages/director/Dashboard'));
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
+import CanonicalShell from './app/CanonicalShell';
+import { ROUTES as CANONICAL_ROUTES } from './app/routes';
 import Navbar from './components/Navbar';
 import ActingBanner from './components/acting/ActingBanner';
 
@@ -138,6 +140,13 @@ function App() {
 
           {isAuthenticated ? (
             <>
+              {/* The canonical tree (INT-001). It sits beside the dashboards, which keep working
+                  exactly as before; every legacy hash still opens, and these are addresses that can
+                  be linked to, bookmarked and shared. */}
+              {CANONICAL_ROUTES.map((r) => (
+                <Route key={r.path} path={r.path} element={<CanonicalShell />} />
+              ))}
+              <Route path="/app/*" element={<CanonicalShell />} />
               <Route
                 path="/admin/*"
                 element={
