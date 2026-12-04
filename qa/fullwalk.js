@@ -1,0 +1,182 @@
+// Every role, every screen, in a real browser.
+//
+// The API suites prove the server behaves. This proves the thing a person actually touches.
+//
+// Screens are opened the way a notification opens them — by putting the tab in the URL hash and
+// loading it — so this walks every tab and exercises the notification mechanism at the same time. A
+// screen fails if it renders nothing, throws in the console, or shows an error where content should
+// be. An empty shell is the failure this exists to catch, because it looks like "no data yet" and
+// nothing else can tell the difference.
+
+const { chromium } = require('playwright');
+const fs = require('fs');
+const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { ALL } = require('/home/claude/school-management-system-pro/backend/test/lib/dashboardTabs');
+
+const BASE = process.env.QA_BASE || 'http://localhost:5001';
+const API = `${BASE}/api`;
+const SHOTS = '/home/claude/postwork/site-qa/fullwalk';
+fs.mkdirSync(SHOTS, { recursive: true });
+
+let pass = 0; let fail = 0; const failures = [];
+const log = (ok, m) => { if (ok) { pass += 1; console.log('  ok   ', m); } else { fail += 1; failures.push(m); console.log('  FAIL ', m); } };
+const note = (m) => console.log('  ·    ', m);
+
+const call = async (m, p, tok, body) => {
+  const r = await fetch(API + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  let d = null; try { d = await r.json(); } catch { /* */ }
+  return { s: r.status, d };
+};
+
+const LOGINS = {
+  admin: { email: 'admin@demo.school', password: 'Demo@1234' },
+  teacher: { email: 'sara.khan@demo.school', password: 'Teacher@123' },
+  student: { email: 'ayesha.khan@demo.school', password: 'Student@123' },
+  parent: { email: 'parent@demo.school', password: 'Parent@123' },
+};
+
+const BROKEN = /(something went wrong|failed to (load|fetch)|unexpected error|cannot read propert|\[object object\]|undefined is not|internal server error|not for this institution)/i;
+
+const signIn = async (pg, role) => {
+  const L = LOGINS[role];
+  await pg.goto(`${BASE}/login`, { waitUntil: 'domcontentloaded' });
+  await pg.fill('input[type=email]', L.email);
+  await pg.fill('input[type=password]', L.password);
+  const code = pg.locator('input[name=schoolCode], input[placeholder*="code" i]').first();
+  if (await code.count()) await code.fill('DEMO01');
+  await pg.click('button[type=submit]');
+  await pg.waitForURL(new RegExp(`/${role}`), { timeout: 30000 });
+  await pg.waitForTimeout(2200);
+};
+
+// What the tab itself is showing. The page chrome — the sidebar, the header, the school name — is
+// the same on every screen, so measuring the whole document would make a blank tab look full.
+const panelState = async (pg) => pg.evaluate(() => {
+  const root = document.querySelector('main') || document.body;
+  const clone = root.cloneNode(true);
+  clone.querySelectorAll('nav, aside, header, footer, [role=navigation], [role=banner]').forEach((n) => n.remove());
+  const text = (clone.innerText || clone.textContent || '').trim();
+  return {
+    words: text.split(/\s+/).filter(Boolean).length,
+    text: text.slice(0, 5000),
+    controls: clone.querySelectorAll('button, input, select, textarea, table, a').length,
+    headings: [...clone.querySelectorAll('h1,h2,h3')].map((h) => (h.textContent || '').trim()).filter(Boolean).slice(0, 3),
+  };
+});
+
+// The tab the dashboard actually settled on, which is how a link that names a tab the dashboard
+// does not have is caught: it silently falls back to the default.
+const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '').replace(/^#\/?/, ''));
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const summary = {};
+
+  for (const role of Object.keys(LOGINS)) {
+    const tabs = [...(ALL[role] || [])].sort();
+    console.log(`\n=== ${role}: ${tabs.length} tabs ===`);
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const pg = await ctx.newPage();
+    const consoleErrors = [];
+    pg.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 200)); });
+    pg.on('pageerror', (e) => consoleErrors.push(`pageerror: ${String(e.message).slice(0, 200)}`));
+
+    try { await signIn(pg, role); log(true, `${role} signs in and lands on their own dashboard`); }
+    catch (e) { log(false, `${role} could not sign in: ${String(e.message).split('\n')[0]}`); await ctx.close(); continue; }
+
+    summary[role] = { total: tabs.length, ok: 0, empty: [], broken: [], errored: [], gated: [] };
+
+    for (const tab of tabs) {
+      const before = consoleErrors.length;
+      await pg.goto('about:blank');
+      await pg.goto(`${BASE}/${role}/dashboard#/${tab}`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForTimeout(2300);
+      const landed = await currentHash(pg);
+      const st = await panelState(pg);
+      const broke = BROKEN.exec(st.text);
+      const real = consoleErrors.slice(before).filter((e) => !/favicon|manifest|404 \(Not Found\)|net::ERR_|Failed to load resource|ResizeObserver/i.test(e));
+
+      if (landed && landed !== tab) { summary[role].gated.push(`${tab}->${landed}`); note(`${role}/${tab} — the dashboard moved to "${landed}" instead (hidden for this kind of institution, or renamed)`); continue; }
+      if (broke) { summary[role].broken.push(tab); log(false, `${role}/${tab} — the screen says "${broke[0]}"`); }
+      else if (st.words < 12 && st.controls < 4) { summary[role].empty.push(tab); log(false, `${role}/${tab} — blank (${st.words} words, ${st.controls} controls)`); }
+      else { summary[role].ok += 1; log(true, `${role}/${tab} — renders (${st.words}w ${st.controls}c) "${(st.headings[0] || '').slice(0, 40)}"`); }
+
+      if (real.length) { summary[role].errored.push(tab); log(false, `${role}/${tab} — console: ${real[0]}`); }
+    }
+
+    await pg.screenshot({ path: `${SHOTS}/${role}.png` }).catch(() => {});
+    await ctx.close();
+  }
+
+  /* ─────────── the bell, and where pressing it goes ─────────── */
+  console.log('\n=== the bell ===');
+  const A = (await call('POST', '/auth/login', null, { email: LOGINS.admin.email, password: LOGINS.admin.password, schoolCode: 'DEMO01' })).d;
+  const Atok = A && (A.accessToken || A.token);
+  const P = (await call('POST', '/auth/login', null, { email: LOGINS.parent.email, password: LOGINS.parent.password, schoolCode: 'DEMO01' })).d;
+  const Ptok = P && (P.accessToken || P.token);
+  const children = ((await call('GET', '/parents/me/children', Ptok)).d || {}).children || [];
+  const childId = children[0] && children[0]._id;
+
+  if (Atok && Ptok && childId) {
+    const feeTitle = `QA bell fee ${Date.now()}`;
+    const made = await call('POST', '/fees/charges', Atok, { title: feeTitle, type: 'Other', amount: 300, dueDate: '2027-04-30', target: { mode: 'students', studentIds: [childId] } });
+    log(made.s < 300, `a fee is billed so the parent has something to be told about -> ${made.s}`);
+    await new Promise((r) => setTimeout(r, 1500));
+
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const pg = await ctx.newPage();
+    await signIn(pg, 'parent');
+
+    const bell = pg.locator('button[aria-label*="otification" i], button[aria-label*="اطلاع" i]').first();
+    log(await bell.count() > 0, 'the parent has a notification bell');
+    await bell.click();
+    await pg.waitForTimeout(1500);
+
+    const itemSel = 'button[class*="w-full"][class*="items-start"]';
+    const n = await pg.locator(itemSel).count();
+    log(n > 0, `the bell lists ${n} notification(s)`);
+
+    if (n > 0) {
+      const titles = await pg.locator(itemSel).allInnerTexts();
+      const idx = titles.findIndex((t) => /fee|payment/i.test(t));
+      const pick = idx >= 0 ? idx : 0;
+      log(idx >= 0, `the new fee is among them${idx >= 0 ? ` — "${titles[idx].split('\n')[0].slice(0, 50)}"` : ` (saw "${(titles[0] || '').split('\n')[0].slice(0, 50)}")`}`);
+
+      await pg.locator(itemSel).nth(pick).click();
+      await pg.waitForTimeout(2600);
+      const after = await panelState(pg);
+      const where = await currentHash(pg);
+      log(!BROKEN.test(after.text), `pressing it opens a working screen (#/${where})`);
+      log(after.words > 12, `and that screen has content on it (${after.words} words)`);
+      log(ALL.parent.has(where) || !where, `and "${where}" is a tab the parent dashboard really has`);
+      if (idx >= 0) log(/fee|paid|unpaid|challan|amount|invoice|rs/i.test(after.text), 'and a fee notification lands on a page about fees');
+      await pg.screenshot({ path: `${SHOTS}/bell-landing.png` }).catch(() => {});
+    }
+
+    // accessibility on one real screen of each role, where axe can be injected
+    for (const role of ['admin', 'parent']) {
+      const c2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const p2 = await c2.newPage();
+      try {
+        await signIn(p2, role);
+        await p2.addScriptTag({ content: axeSrc });
+        const v = await p2.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => ({ id: x.id, n: x.nodes.length })));
+        log(v.length === 0, `${role} home — no accessibility problems${v.length ? ` ${JSON.stringify(v).slice(0, 200)}` : ''}`);
+      } catch (e) { note(`${role}: axe could not run (${String(e.message).split('\n')[0].slice(0, 80)})`); }
+      await c2.close();
+    }
+    await ctx.close();
+  } else log(false, 'could not set up the bell check');
+
+  await browser.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  for (const [r, s] of Object.entries(summary)) {
+    console.log(` ${r.padEnd(8)} ${s.ok}/${s.total} render` +
+      `${s.empty.length ? ` · blank: ${s.empty.join(', ')}` : ''}` +
+      `${s.broken.length ? ` · broken: ${s.broken.join(', ')}` : ''}` +
+      `${s.errored.length ? ` · console: ${s.errored.join(', ')}` : ''}` +
+      `${s.gated.length ? ` · redirected: ${s.gated.length}` : ''}`);
+  }
+  if (failures.length) { console.log('\nfailures:'); failures.forEach((f) => console.log(' -', f)); }
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
