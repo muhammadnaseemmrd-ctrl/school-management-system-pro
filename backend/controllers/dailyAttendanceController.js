@@ -9,6 +9,7 @@ const School = require('../models/School');
 const { nowInTz } = require('../utils/time');
 const { tallyDaily, buildDailyReport, dayKey } = require('../utils/attendanceReport');
 const A = require('../utils/attendanceOps');
+const { sendFailure } = require('../utils/httpError');
 
 const EDIT_WINDOW_DAYS = 7; // a head master may correct the last 7 days; the admin can edit any day
 const isId = (v) => mongoose.Types.ObjectId.isValid(v);
@@ -62,7 +63,7 @@ exports.getMyClass = async (req, res) => {
     if (!cls) return res.json({ isHeadMaster: false, class: null });
     res.json({ isHeadMaster: true, class: { _id: cls._id, name: classLabel(cls), standard: cls.standard, division: cls.division } });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -105,7 +106,7 @@ exports.getClassSheet = async (req, res) => {
       summary: { ...tallyDaily(records), unmarked: Math.max(0, students.length - records.length) },
     });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -187,7 +188,7 @@ exports.saveClassSheet = async (req, res) => {
 
     res.json({ message: 'Attendance saved', date: dayKey(dateUTC), summary: tallyDaily(clean) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -228,7 +229,7 @@ exports.getOverview = async (req, res) => {
 
     res.json({ date: dayKey(dateUTC), today: clock.dateKey, classes: rows, totals: { classes: rows.length, marked: rows.filter((r) => r.marked).length, noHeadMaster: rows.filter((r) => !r.headMaster).length } });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -243,7 +244,7 @@ exports.getMyReport = async (req, res) => {
     const todayRec = records.find((r) => dayKey(r.date) === clock.dateKey);
     res.json({ range: { startDate: dayKey(start), endDate: dayKey(end) }, today: clock.dateKey, todayStatus: todayRec ? todayRec.status : null, ...buildDailyReport(records) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -257,7 +258,7 @@ exports.getStudentRecords = async (req, res) => {
     const records = await DailyAttendance.find(q).sort({ date: -1 });
     res.json({ records: records.map((r) => ({ _id: r._id, date: dayKey(r.date), status: r.status, leftAt: r.leftAt, remarks: r.remarks })), ...buildDailyReport(records) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -291,6 +292,6 @@ exports.adminSetStudentDay = async (req, res) => {
     } catch (e) { console.error('attendance alerts', e.message); }
     res.json({ message: 'Attendance saved', record: rec });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };

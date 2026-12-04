@@ -3,9 +3,10 @@ const mongoose = require('../lib/pgdoc');
 const Position = require('../models/Position'); const Employee = require('../models/Employee'); const Contract = require('../models/EmployeeContract'); const Record = require('../models/EmployeeRecord');
 const Teacher = require('../models/Teacher'); const LeaveRequest = require('../models/LeaveRequest'); const StaffAdvance = require('../models/StaffAdvance'); const StaffAttendance = require('../models/StaffAttendance'); const PayrollRule = require('../models/PayrollRule'); const Overtime = require('../models/OvertimeEntry');
 const H = require('../utils/hr'); const { audit } = require('../utils/audit'); const { leaveBalances } = require('./hrOpsController');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const whole = (v) => { const n = Number(v); return Number.isInteger(n) ? n : NaN; };
 const pg = (q) => ({ p: Math.max(1, parseInt(q.page, 10) || 1), l: Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25)) });

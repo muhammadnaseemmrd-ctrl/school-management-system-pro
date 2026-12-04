@@ -3,10 +3,10 @@
 // Dashboards only understand "/<role>/dashboard#/<tab>", and name some tabs differently per role, so it is fixed in one place here.
 
 const TAB_ALIASES = {
-  admin: { care: 'careDesk', 'attendance-ops': 'attendance' },
-  teacher: { care: 'careDesk', 'attendance-ops': 'attendanceDesk' },
-  parent: { care: 'wellbeing', earlyYears: 'nursery', 'attendance-ops': 'attendance' },
-  student: { care: 'support', wellbeing: 'support', 'attendance-ops': 'attendance' },
+  admin: { care: 'careDesk', 'attendance-ops': 'attendance', studio: 'studio' },
+  teacher: { care: 'careDesk', 'attendance-ops': 'attendanceDesk', support: 'inclusion', messages: 'familyDesk' },
+  parent: { care: 'wellbeing', earlyYears: 'nursery', 'attendance-ops': 'attendance', grievances: 'messages' },
+  student: { care: 'support', wellbeing: 'support', 'attendance-ops': 'attendance', assessments: 'quizzes' },
 };
 
 export function resolveNotificationLink(link, role) {

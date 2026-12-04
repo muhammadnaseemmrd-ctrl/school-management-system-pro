@@ -150,7 +150,7 @@ async function accrueCommission(payment) {
   }
   await postCommissionJournal(row);
   notify({ recipients: [{ id: payment.agentId, role: 'agent' }], title: `${payment.schoolName} paid: you earned Rs ${amount.toLocaleString('en-PK')}`,
-    body: `${payment.commissionPercent}% of Rs ${payment.amountPKR.toLocaleString('en-PK')}`, link: '/agent/dashboard#/commissions', type: 'commission', key: `commission:${row._id}` });
+    body: `${payment.commissionPercent}% of Rs ${payment.amountPKR.toLocaleString('en-PK')}`, link: '/agent/dashboard#/earnings', type: 'commission', key: `commission:${row._id}` });
   return row;
 }
 
@@ -265,7 +265,7 @@ async function recordPayout(agentId, input, actor) {
     sourceType: 'payout', sourceId: String(payout._id), postedAt: paidAt, memo: `Payout ${agent.name}`,
     lines: [{ account: A.COMMISSION_DUE, debit: net }, { account: A.BANK, credit: net }],
   });
-  notify({ recipients: [{ id: agent._id, role: 'agent' }], title: `Payout recorded: Rs ${net.toLocaleString('en-PK')}`, body: input.reference ? `Reference ${input.reference}` : '', link: '/agent/dashboard#/commissions', type: 'payout', key: `payout:${payout._id}` });
+  notify({ recipients: [{ id: agent._id, role: 'agent' }], title: `Payout recorded: Rs ${net.toLocaleString('en-PK')}`, body: input.reference ? `Reference ${input.reference}` : '', link: '/agent/dashboard#/earnings', type: 'payout', key: `payout:${payout._id}` });
   return { payout, rows: rows.length };
 }
 

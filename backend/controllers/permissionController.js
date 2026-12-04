@@ -4,9 +4,10 @@ const User = require('../models/User'); const Teacher = require('../models/Teach
 const P = require('../utils/permissions'); const N = require('../utils/notify');
 const { audit } = require('../utils/audit');
 const Campus = require('../utils/campus'); const CampusModel = require('../models/Campus');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const shape = (g) => ({ _id: g._id, granteeId: g.granteeId, granteeName: g.granteeName, action: g.action, label: P.CATALOG[g.action]?.label || g.action, classId: g.classId, className: g.className, campusId: g.campusId || null, campusName: g.campusName || '',
   source: g.source, validFrom: g.validFrom, validTo: g.validTo, reason: g.reason, grantedByName: g.grantedByName, revokedAt: g.revokedAt, revokeReason: g.revokeReason, active: P.liveGrant(g, new Date()) });
 

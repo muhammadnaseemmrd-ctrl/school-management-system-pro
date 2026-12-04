@@ -6,7 +6,7 @@ const Record = require('../models/EmployeeRecord'); const PayrollBatch = require
 const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const whole = (v) => { const n = Number(v); return Number.isInteger(n) ? n : NaN; };
 const pg = (q) => ({ p: Math.max(1, parseInt(q.page, 10) || 1), l: Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25)) });
@@ -36,6 +36,7 @@ exports.leaveBalances = leaveBalances;
 // approves their own. A school with a single administrator cannot find a second pair of eyes, so
 // that case is allowed and written down as such rather than quietly ignored.
 const soleAdmin = async (schoolId) => (await require('../models/User').countDocuments({ schoolId, role: 'admin', isActive: { $ne: false } })) <= 1;
+const { sendFailure } = require('../utils/httpError');
 const checkChecker = async (req, { requestedBy, employeeId, what }) => {
   const sid = req.user.schoolId;
   const meId = String(req.user.userId);

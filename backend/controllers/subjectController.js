@@ -1,4 +1,5 @@
 const Subject = require('../models/Subject');
+const { sendFailure } = require('../utils/httpError');
 
 // Get All Subjects
 exports.getAllSubjects = async (req, res) => {
@@ -29,7 +30,7 @@ exports.getAllSubjects = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -48,7 +49,7 @@ exports.getSubjectById = async (req, res) => {
 
     res.json({ subject });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -84,7 +85,7 @@ exports.createSubject = async (req, res) => {
       subject,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -109,7 +110,7 @@ exports.updateSubject = async (req, res) => {
       subject,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -127,7 +128,7 @@ exports.deleteSubject = async (req, res) => {
 
     res.json({ message: 'Subject deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -154,6 +155,6 @@ exports.assignTeacher = async (req, res) => {
       subject,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

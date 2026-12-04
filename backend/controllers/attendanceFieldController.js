@@ -14,9 +14,10 @@ const AttendanceEvidence = require('../models/AttendanceEvidence');
 const AttendanceDevice = require('../models/AttendanceDevice');
 const AttendanceConsent = require('../models/AttendanceConsent');
 const { manageClass } = require('./attendanceOpsController')._internals;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const sid = (req) => req.user.schoolId;
 const roleModel = (r) => (r === 'admin' ? 'User' : 'Teacher');

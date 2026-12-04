@@ -13,9 +13,10 @@ const CoverAssignment = require('../models/CoverAssignment');
 const AttendanceEvidence = require('../models/AttendanceEvidence');
 const School = require('../models/School');
 const { manageClass } = require('./attendanceOpsController')._internals;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const sid = (req) => req.user.schoolId;
 const VALID = ['Present', 'Absent', 'Late', 'Leave'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

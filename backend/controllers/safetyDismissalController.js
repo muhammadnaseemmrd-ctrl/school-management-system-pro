@@ -17,9 +17,10 @@ const PickupAuthorization = require('../models/PickupAuthorization');
 const PickupEvent = require('../models/PickupEvent');
 const GateEntry = require('../models/GateEntry');
 const ops = require('./attendanceOpsController')._internals;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = S.clean;
 const pg = (q) => ({ p: Math.max(1, parseInt(q.page, 10) || 1), l: Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25)) });
 const sidOf = (req) => req.user.schoolId;

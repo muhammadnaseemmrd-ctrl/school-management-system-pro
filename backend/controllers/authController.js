@@ -7,6 +7,7 @@ const SuperAdmin = require('../models/SuperAdmin');
 const mongoose = require('../lib/pgdoc');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { generateAccessToken, generateRefreshToken, verifyToken } = require('../utils/jwt');
+const { sendFailure } = require('../utils/httpError');
 
 // Password Validation Helper: 6+ chars, 1 capital, 1 number, 1 special character
 const validatePasswordStrength = (password) => {
@@ -191,7 +192,7 @@ exports.register = async (req, res) => {
       refreshToken,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -291,7 +292,7 @@ exports.login = async (req, res) => {
 
     await startSession(res, user);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -314,7 +315,7 @@ exports.myAccounts = async (req, res) => {
     if (!current) return res.status(404).json({ message: 'User not found' });
     res.json({ current: { id: String(current._id), role: current.role }, accounts: await describeAccounts(await switchTargets(current)) });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -329,7 +330,7 @@ exports.switchAccount = async (req, res) => {
     if ((await describeAccounts([target])).length === 0) return res.status(403).json({ message: 'That account is not available right now' });
     await startSession(res, target);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -364,7 +365,7 @@ exports.refreshToken = async (req, res) => {
       refreshToken: newRefreshToken,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -381,7 +382,7 @@ exports.logout = async (req, res) => {
 
     res.json({ message: 'Logged out successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -420,7 +421,7 @@ exports.getProfile = async (req, res) => {
       user,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -441,7 +442,7 @@ exports.updateProfile = async (req, res) => {
       user,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -468,7 +469,7 @@ exports.changePassword = async (req, res) => {
 
     res.json({ message: 'Password changed successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -527,7 +528,7 @@ exports.forgotPassword = async (req, res) => {
 
     res.json({ message: 'A 5-letter verification code has been sent to your email.' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -554,7 +555,7 @@ exports.verifyResetCode = async (req, res) => {
 
     res.json({ message: 'Code verified successfully.' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -594,6 +595,6 @@ exports.resetPassword = async (req, res) => {
 
     res.json({ message: 'Password reset successfully.' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

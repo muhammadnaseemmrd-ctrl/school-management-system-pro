@@ -1,5 +1,6 @@
 const Notice = require('../models/Notice');
 const N = require('../utils/notify');
+const { sendFailure } = require('../utils/httpError');
 
 // Make a notice and tell everyone who can see it. Used by the notice screen and by approved assistant drafts (E31).
 // user: { userId, role, schoolId }. extra: { aiAssisted, aiDraftNo, aiReviewedBy }.
@@ -53,7 +54,7 @@ exports.createNotice = async (req, res) => {
       notice,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -91,7 +92,7 @@ exports.getAllNotices = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -152,7 +153,7 @@ exports.getNoticesForUser = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -177,7 +178,7 @@ exports.updateNotice = async (req, res) => {
       notice,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -209,7 +210,7 @@ exports.deleteNotice = async (req, res) => {
 
     res.json({ message: 'Notice deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -234,6 +235,6 @@ exports.markNoticeAsRead = async (req, res) => {
 
     res.json({ message: 'Notice marked as read' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

@@ -3,6 +3,7 @@ const User = require('../models/User');
 const mongoose = require('../lib/pgdoc');
 const Agent = require('../models/Agent');
 const { hashPassword, validatePasswordStrength } = require('../utils/password');
+const { sendFailure } = require('../utils/httpError');
 
 // Keeps the school's Urdu name available to the screen translator: the English name is the
 // source label, the Urdu name its text. Clearing the Urdu name removes the override again.
@@ -123,7 +124,7 @@ exports.createSchool = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -156,7 +157,7 @@ exports.getAllSchools = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -176,7 +177,7 @@ exports.getSchoolById = async (req, res) => {
 
     res.json({ school });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -192,7 +193,7 @@ exports.getMySchool = async (req, res) => {
 
     res.json({ school });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -254,7 +255,7 @@ exports.updateSchool = async (req, res) => {
       school,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -300,7 +301,7 @@ exports.getSchoolStats = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -321,7 +322,7 @@ exports.getMyPlan = async (req, res) => {
       expiresAt: school?.subscriptionExpiresAt || null,
     });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -332,7 +333,7 @@ exports.getBranding = async (req, res) => {
     if (!req.user.schoolId) return res.json({ branding: null });
     const s = await School.findById(req.user.schoolId).select('name nameUr institutionType logo motto academicYear paymentInfo phone email website');
     res.json({ branding: s });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 // Plan, usage and offers for the school admin
@@ -364,5 +365,5 @@ exports.getBilling = async (req, res) => {
       usage: { students, teachers, studentLimit: school.studentLimit, teacherLimit: school.teacherLimit },
       expiresAt: school.subscriptionExpiresAt,
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };

@@ -19,9 +19,10 @@ const GateEntry = require('../models/GateEntry');
 const GateLogItem = require('../models/GateLogItem');
 const GateHandover = require('../models/GateHandover');
 const AttendanceDevice = require('../models/AttendanceDevice');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = S.clean;
 const pg = (q) => ({ p: Math.max(1, parseInt(q.page, 10) || 1), l: Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25)) });
 const sidOf = (req) => req.user.schoolId;

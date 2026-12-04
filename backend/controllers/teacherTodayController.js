@@ -5,9 +5,10 @@ const Teacher = require('../models/Teacher'); const Class = require('../models/C
 const Exam = require('../models/Exam'); const Marks = require('../models/Marks'); const DailyAttendance = require('../models/DailyAttendance'); const Attendance = require('../models/Attendance'); const Cover = require('../models/CoverAssignment');
 const Swap = require('../models/TimetableSwap'); const Draft = require('../models/TeacherDraft'); const Conflict = require('../models/SyncConflict'); const Notification = require('../models/Notification');
 const A = require('../utils/attendanceOps'); const invoke = require('../utils/invoke'); const period = require('./attendancePeriodController');
+const { sendFailure } = require('../utils/httpError');
 
 const sid = (req) => req.user.schoolId; const me = (req) => req.user.userId;
-const fail = (res, e) => { console.error('teacher-today:', e); res.status(500).json({ message: e.message }); };
+const fail = (res, e) => { console.error('teacher-today:', e); sendFailure(res, e); };
 const label = (c) => `${c.standard}-${c.division}`;
 const draftView = (d) => ({ localId: d.localId, kind: d.kind, title: d.title, body: d.body, classId: d.classId, subjectId: d.subjectId, date: d.date, dueDate: d.dueDate, revision: d.revision, status: d.status, updatedAt: d.updatedAt });
 

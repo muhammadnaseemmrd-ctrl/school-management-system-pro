@@ -7,9 +7,10 @@ const Student = require('../models/Student'); const Parent = require('../models/
 const FeeStructure = require('../models/FeeStructure'); const GuardianLink = require('../models/GuardianLink');
 const A = require('../utils/admissions'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
 const { hashPassword, strongTempPassword } = require('../utils/password');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const SOURCES = ['walk-in', 'phone', 'website', 'referral', 'social', 'event', 'other'];
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const date = (v) => { if (!v) return null; const d = new Date(v); return Number.isNaN(d.getTime()) ? undefined : d; };

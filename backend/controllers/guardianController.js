@@ -8,9 +8,10 @@ const ContactRestriction = require('../models/ContactRestriction');
 const G = require('../utils/guardianRights');
 const { audit } = require('../utils/audit');
 const { can } = require('../utils/permissions');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const TYPES = ['no-access', 'no-contact', 'no-pickup', 'no-fees'];
 const live = (r, at = new Date()) => new Date(r.validFrom) <= at && (!r.validTo || new Date(r.validTo) > at);
 

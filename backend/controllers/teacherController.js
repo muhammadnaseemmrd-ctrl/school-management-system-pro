@@ -1,6 +1,7 @@
 const Teacher = require('../models/Teacher');
 const User = require('../models/User');
 const Class = require('../models/Class');
+const { sendFailure } = require('../utils/httpError');
 
 // Helper to resolve Class ID from typed standard and division
 const resolveClassId = async (schoolId, standard, division) => {
@@ -54,7 +55,7 @@ exports.getAllTeachers = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -89,7 +90,7 @@ exports.getTeacherById = async (req, res) => {
 
     res.json({ teacher });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -186,7 +187,7 @@ exports.createTeacher = async (req, res) => {
     if (error.code === 11000) {
       return res.status(400).json({ message: 'Database constraint duplicate error. Please ensure unique email/staffCode details.' });
     }
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -259,7 +260,7 @@ exports.updateTeacher = async (req, res) => {
       teacher,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -299,7 +300,7 @@ exports.deleteTeacher = async (req, res) => {
 
     res.json({ message: 'Teacher deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -324,7 +325,7 @@ exports.assignSubject = async (req, res) => {
       teacher,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -349,7 +350,7 @@ exports.assignClass = async (req, res) => {
       teacher,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -370,6 +371,6 @@ exports.makeClassTeacher = async (req, res) => {
       teacher,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

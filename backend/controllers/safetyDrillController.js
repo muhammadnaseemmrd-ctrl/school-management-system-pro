@@ -18,9 +18,10 @@ const ContractorPass = require('../models/ContractorPass');
 const SafetyDrill = require('../models/SafetyDrill');
 const MusterRecord = require('../models/MusterRecord');
 const ops = require('./attendanceOpsController')._internals;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = S.clean;
 const sidOf = (req) => req.user.schoolId;
 const KINDS = ['Fire', 'Earthquake', 'Lockdown', 'Evacuation', 'Emergency'];

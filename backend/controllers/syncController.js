@@ -6,11 +6,12 @@ const Marks = require('../models/Marks'); const Exam = require('../models/Exam')
 const Teacher = require('../models/Teacher'); const Student = require('../models/Student'); const Class = require('../models/Class'); const User = require('../models/User'); const Subject = require('../models/Subject');
 const A = require('../utils/attendanceOps'); const N = require('../utils/notify'); const invoke = require('../utils/invoke'); const { audit } = require('../utils/audit');
 const daily = require('./dailyAttendanceController'); const period = require('./attendancePeriodController'); const marksCtl = require('./marksController'); const homework = require('./homeworkController');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const sid = (req) => req.user.schoolId; const me = (req) => req.user.userId; const isAdmin = (req) => req.user.role === 'admin';
-const fail = (res, e) => { console.error('sync:', e); res.status(500).json({ message: e.message }); };
+const fail = (res, e) => { console.error('sync:', e); sendFailure(res, e); };
 const ID_RE = /^[A-Za-z0-9._:-]{8,80}$/; const LOCAL_RE = /^[A-Za-z0-9_-]{6,60}$/;
 const DRAFT_KINDS = ['homework', 'lessonNote', 'reminder']; const DAILY = ['Present', 'Absent', 'Late', 'HalfDay', 'Leave', 'Excused']; const MAX_BATCH = 50;
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

@@ -5,9 +5,10 @@ const Swap = require('../models/TimetableSwap'); const Cover = require('../model
 const Class = require('../models/Class'); const Student = require('../models/Student');
 const TT = require('../utils/timetableOps'); const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
 const hr = require('./hrOpsController'); const gen = require('./timetableController').helpers;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => { console.error('timetable-ops:', e); res.status(500).json({ message: e.message }); };
+const fail = (res, e) => { console.error('timetable-ops:', e); sendFailure(res, e); };
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const KINDS = ['Classroom', 'Lab', 'Library', 'Hall', 'Sports', 'Computer', 'Other'];
 const sid = (req) => req.user.schoolId; const me = (req) => req.user.userId;

@@ -12,9 +12,10 @@ const Student = require('../models/Student');
 const Class = require('../models/Class');
 const Parent = require('../models/Parent');
 const N = require('../utils/notify');
+const { sendFailure } = require('../utils/httpError');
 
 const oid = (v) => (mongoose.isValidObjectId(v) ? new mongoose.Types.ObjectId(v) : null);
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 
 /* ─────────────── helpers ─────────────── */
 // Returns the Student document this user may look at, or null.

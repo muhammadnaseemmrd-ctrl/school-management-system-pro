@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const { sendFailure } = require('../utils/httpError');
 
 // Create Event
 exports.createEvent = async (req, res) => {
@@ -23,7 +24,7 @@ exports.createEvent = async (req, res) => {
       event,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -52,7 +53,7 @@ exports.getAllEvents = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -71,7 +72,7 @@ exports.getEventById = async (req, res) => {
 
     res.json({ event });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -96,7 +97,7 @@ exports.updateEvent = async (req, res) => {
       event,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -114,7 +115,7 @@ exports.deleteEvent = async (req, res) => {
 
     res.json({ message: 'Event deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -134,6 +135,6 @@ exports.getCalendarEvents = async (req, res) => {
 
     res.json({ events });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

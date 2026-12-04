@@ -10,6 +10,7 @@ const StudentFee = require('../models/StudentFee');
 const FeeStructure = require('../models/FeeStructure');
 const School = require('../models/School');
 const { nowInTz } = require('../utils/time');
+const { sendFailure } = require('../utils/httpError');
 
 const schoolNow = async (schoolId) => {
   const school = await School.findById(schoolId).select('timezone');
@@ -107,7 +108,7 @@ exports.getTeacherActivePeriods = async (req, res) => {
 
     res.json({ periods, today: todayName });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -146,7 +147,7 @@ exports.getPeriodStudents = async (req, res) => {
       existingMap,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -221,7 +222,7 @@ exports.markPeriodAttendance = async (req, res) => {
 
     res.json({ message: 'Attendance saved', count: results.length });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -273,7 +274,7 @@ exports.getMyAttendance = async (req, res) => {
 
     res.json({ grouped, stats: { total, present, absent, percentage } });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -317,7 +318,7 @@ exports.getAdminStudentProfile = async (req, res) => {
       marks,
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -341,7 +342,7 @@ exports.adminUpdateAttendance = async (req, res) => {
     if (!record) return res.status(404).json({ message: 'Attendance record not found' });
     res.json({ message: 'Attendance updated', record });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -375,7 +376,7 @@ exports.adminCreateAttendance = async (req, res) => {
 
     res.json({ message: 'Attendance saved', record });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -393,7 +394,7 @@ exports.markAttendance = async (req, res) => {
     );
     res.json({ message: 'Attendance saved', attendance: record });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -419,7 +420,7 @@ exports.markClassAttendance = async (req, res) => {
     }
     res.json({ message: 'Class attendance marked successfully', marked: results.length });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -457,7 +458,7 @@ exports.getUserAttendance = async (req, res) => {
       stats: { total, present: presentCount, absent: absentCount, percentage },
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };
 
@@ -489,6 +490,6 @@ exports.getClassAttendanceReport = async (req, res) => {
     }
     res.json({ report });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendFailure(res, err);
   }
 };

@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
 const N = require('../utils/notify');
+const { sendFailure } = require('../utils/httpError');
 
 // Send Message
 exports.sendMessage = async (req, res) => {
@@ -34,7 +35,7 @@ exports.sendMessage = async (req, res) => {
       attachments,
     });
 
-    await N.notify({ schoolId: req.user.schoolId, recipients: [{ id: recipientId, role: N.roleOfModel(recipientModel) }], title: `New message${subject ? `: ${subject}` : ''}`, body: String(message || '').slice(0, 140), link: `/${N.roleOfModel(recipientModel)}/dashboard#/messages`, type: 'message' });
+    await N.notify({ schoolId: req.user.schoolId, recipients: [{ id: recipientId, role: N.roleOfModel(recipientModel) }], title: `New message${subject ? `: ${subject}` : ''}`, body: String(message || '').slice(0, 140), link: { admin: '/admin/dashboard#/familyDesk', teacher: '/teacher/dashboard#/familyDesk', parent: '/parent/dashboard#/messages' }, type: 'message' });
     await newMessage.populate('senderId', 'name email');
     await newMessage.populate('recipientId', 'name email');
 
@@ -43,7 +44,7 @@ exports.sendMessage = async (req, res) => {
       message: newMessage,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -74,7 +75,7 @@ exports.getInbox = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -104,7 +105,7 @@ exports.getSent = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -129,7 +130,7 @@ exports.getConversation = async (req, res) => {
 
     res.json({ messages });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -151,7 +152,7 @@ exports.markAsRead = async (req, res) => {
       message: message,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -173,7 +174,7 @@ exports.deleteMessage = async (req, res) => {
 
     res.json({ message: 'Message deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -188,6 +189,6 @@ exports.getUnreadCount = async (req, res) => {
 
     res.json({ unreadCount });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

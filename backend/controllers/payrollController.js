@@ -4,9 +4,10 @@ const Employee = require('../models/Employee'); const Rule = require('../models/
 const Overtime = require('../models/OvertimeEntry'); const Advance = require('../models/StaffAdvance'); const Settlement = require('../models/FinalSettlement'); const Contract = require('../models/EmployeeContract'); const Roster = require('../models/RosterEntry');
 const Cover = require('../models/CoverAssignment'); const Record = require('../models/EmployeeRecord'); const School = require('../models/School');
 const H = require('../utils/hr'); const N = require('../utils/notify'); const { audit } = require('../utils/audit'); const { settings, leaveBalances } = require('./hrOpsController');
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const whole = (v) => { const n = Number(v); return Number.isInteger(n) ? n : NaN; };
 

@@ -2,6 +2,7 @@ const Exam = require('../models/Exam');
 const Marks = require('../models/Marks');
 const Student = require('../models/Student');
 const Notice = require('../models/Notice');
+const { sendFailure } = require('../utils/httpError');
 
 // Create Exam
 exports.createExam = async (req, res) => {
@@ -29,7 +30,7 @@ exports.createExam = async (req, res) => {
       exam,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -77,7 +78,7 @@ exports.getAllExams = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -106,6 +107,15 @@ exports.enterMarks = async (req, res) => {
       }
     }
 
+    // A mark has to be a number inside the paper's own total. Without this check 500 out of 50 was
+    // stored happily, and every average, grade and position worked out from it afterwards was
+    // wrong — on a report card a family keeps.
+    const total = Number(outOfMarks);
+    const got = Number(marks);
+    if (!Number.isFinite(total) || total <= 0) return res.status(400).json({ message: 'Give the total the paper was out of.' });
+    if (!Number.isFinite(got) || got < 0) return res.status(400).json({ message: 'A mark cannot be negative or left blank.' });
+    if (got > total) return res.status(400).json({ message: `A mark cannot be more than the total of ${total}.` });
+
     let existingMarks = await Marks.findOne({
       examId,
       studentId,
@@ -113,7 +123,7 @@ exports.enterMarks = async (req, res) => {
       schoolId: req.user.schoolId,
     });
 
-    const percentage = ((marks / outOfMarks) * 100).toFixed(2);
+    const percentage = ((got / total) * 100).toFixed(2);
 
     if (existingMarks) {
       existingMarks.marks = marks;
@@ -143,7 +153,7 @@ exports.enterMarks = async (req, res) => {
       marks: newMarks,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -183,6 +193,14 @@ exports.bulkEnterMarks = async (req, res) => {
       try {
         const { studentId, marks, outOfMarks, passStatus, remarks } = marksData[i];
 
+        // Same rule as single entry, checked per row: a bad row is reported back by itself rather
+        // than stored, and rather than throwing away the rest of the class's marks with it.
+        const total = Number(outOfMarks);
+        const got = Number(marks);
+        if (!Number.isFinite(total) || total <= 0) { errors.push({ row: i + 1, studentId, message: 'Give the total the paper was out of.' }); continue; }
+        if (!Number.isFinite(got) || got < 0) { errors.push({ row: i + 1, studentId, message: 'A mark cannot be negative or left blank.' }); continue; }
+        if (got > total) { errors.push({ row: i + 1, studentId, message: `A mark cannot be more than the total of ${total}.` }); continue; }
+
         let existingMarks = await Marks.findOne({
           examId,
           studentId,
@@ -190,7 +208,7 @@ exports.bulkEnterMarks = async (req, res) => {
           schoolId: req.user.schoolId,
         });
 
-        const percentage = ((marks / outOfMarks) * 100).toFixed(2);
+        const percentage = ((got / total) * 100).toFixed(2);
 
         if (existingMarks) {
           existingMarks.marks = marks;
@@ -226,7 +244,7 @@ exports.bulkEnterMarks = async (req, res) => {
       errors,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -248,7 +266,7 @@ exports.getStudentMarks = async (req, res) => {
 
     res.json({ marks });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -303,7 +321,7 @@ exports.getExamResult = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -322,7 +340,7 @@ exports.getToppers = async (req, res) => {
 
     res.json({ toppers });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -352,7 +370,7 @@ exports.updateExam = async (req, res) => {
     const updatedExam = await Exam.findOneAndUpdate({ _id: req.params.id, schoolId: req.user.schoolId }, require('../utils/tenantGuard').safeBody(req.body), { new: true, runValidators: true });
     res.json({ message: 'Exam updated successfully', exam: updatedExam });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -386,6 +404,6 @@ exports.deleteExam = async (req, res) => {
     await Notice.deleteMany({ examId: req.params.id, schoolId: req.user.schoolId });
     res.json({ message: 'Exam and its marks deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

@@ -9,6 +9,7 @@ const AgentPayout = require('../models/AgentPayout');
 const { hashPassword, comparePassword, validatePasswordStrength } = require('../utils/password');
 const { generateAccessToken, generateRefreshToken } = require('../utils/jwt');
 const billing = require('../utils/billing');
+const { sendFailure } = require('../utils/httpError');
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const escapeRx = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,7 +38,7 @@ exports.login = async (req, res) => {
     agent.lastLogin = new Date();
     await agent.save();
     res.json({ message: 'Login successful', user: publicAgent(agent), school: null, accessToken, refreshToken });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 // Loads the agent for every portal call and stops a suspended agent mid-session.
@@ -71,7 +72,7 @@ exports.updateMe = async (req, res) => {
     // commission percentage, referral code and status are owner-only and are never read from this request
     const agent = await Agent.findByIdAndUpdate(req.agent._id, patch, { new: true });
     res.json({ message: 'Profile updated', agent: publicAgent(agent) });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.changePassword = async (req, res) => {
@@ -85,7 +86,7 @@ exports.changePassword = async (req, res) => {
     agent.refreshTokens = [];
     await agent.save();
     res.json({ message: 'Password changed' });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 const schoolStatus = (s, now = new Date()) => {
@@ -122,7 +123,7 @@ exports.summary = async (req, res) => {
       commission: { pendingPKR: pending[0]?.total || 0, approvedPKR: approved[0]?.total || 0, paidPKR: paidOut[0]?.total || 0, earnedPKR: (pending[0]?.total || 0) + (approved[0]?.total || 0) + (paidOut[0]?.total || 0) },
       expiringSoon: expiring.map((s) => ({ id: s._id, name: s.name, code: s.code, plan: s.plan, subscriptionExpiresAt: s.subscriptionExpiresAt })),
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.schools = async (req, res) => {
@@ -148,7 +149,7 @@ exports.schools = async (req, res) => {
       })),
       pagination: { total, pages: Math.ceil(total / limit), currentPage: p },
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.payments = async (req, res) => {
@@ -172,7 +173,7 @@ exports.payments = async (req, res) => {
       })),
       pagination: { total, pages: Math.ceil(total / limit), currentPage: p },
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.commissions = async (req, res) => {
@@ -196,7 +197,7 @@ exports.commissions = async (req, res) => {
       balance: { pendingPKR: pending[0]?.total || 0, approvedPKR: approved[0]?.total || 0, paidPKR: paid[0]?.total || 0 },
       pagination: { total, pages: Math.ceil(total / limit), currentPage: p },
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.payouts = async (req, res) => {
@@ -211,9 +212,9 @@ exports.payouts = async (req, res) => {
       payouts: rows.map((r) => ({ id: r._id, amountPKR: r.amountPKR, method: r.method, reference: r.reference, paidAt: r.paidAt, note: r.note, items: (r.commissionIds || []).length })),
       pagination: { total, pages: Math.ceil(total / limit), currentPage: p },
     });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.policy = async (req, res) => {
-  try { res.json({ policy: await billing.getPolicy() }); } catch (e) { res.status(500).json({ message: e.message }); }
+  try { res.json({ policy: await billing.getPolicy() }); } catch (e) { sendFailure(res, e); }
 };

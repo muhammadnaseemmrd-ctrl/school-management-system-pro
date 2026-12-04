@@ -1,24 +1,43 @@
+const mongoose = require('../lib/pgdoc');
 const Homework = require('../models/Homework');
 const Student = require('../models/Student');
 const N = require('../utils/notify');
+const { sendFailure } = require('../utils/httpError');
 
 // Create Homework
 exports.createHomework = async (req, res) => {
   try {
     const { classStandard, classDivision, subjectId, subjectName, title, description, dueDate } = req.body;
 
+    // A teacher may name a class or a subject that does not exist yet and have it created, which
+    // keeps setting homework quick. That shortcut has to be guarded: without these checks a request
+    // with nothing in it created a class called "undefined" and then failed with a server error,
+    // leaving the junk class behind in the school's own list for everyone to see.
+    const named = (v) => {
+      const s = String(v == null ? '' : v).trim();
+      return s && s.toLowerCase() !== 'undefined' && s.toLowerCase() !== 'null' ? s.slice(0, 40) : '';
+    };
+    const standard = named(classStandard);
+    const division = named(classDivision);
+    const wantedSubject = named(subjectName);
+    if (!named(title)) return res.status(400).json({ message: 'Give the homework a title.' });
+    if (!standard || !division) return res.status(400).json({ message: 'Choose the class this homework is for.' });
+    if (!subjectId && !wantedSubject) return res.status(400).json({ message: 'Choose the subject this homework is for.' });
+    if (subjectId && !mongoose.isValidObjectId(String(subjectId))) return res.status(400).json({ message: 'That subject could not be read.' });
+    if (!dueDate || Number.isNaN(new Date(dueDate).getTime())) return res.status(400).json({ message: 'Give a date it is due.' });
+
     const Class = require('../models/Class');
     let resolvedClassId;
     const cl = await Class.findOne({
       schoolId: req.user.schoolId,
-      standard: String(classStandard).trim(),
-      division: String(classDivision).trim(),
+      standard,
+      division,
     });
     if (!cl) {
       const newClass = await Class.create({
         schoolId: req.user.schoolId,
-        standard: String(classStandard).trim(),
-        division: String(classDivision).trim(),
+        standard,
+        division,
       });
       resolvedClassId = newClass._id;
     } else {
@@ -27,8 +46,8 @@ exports.createHomework = async (req, res) => {
 
     const Subject = require('../models/Subject');
     let resolvedSubjectId = subjectId;
-    if (subjectName) {
-      const subName = String(subjectName).trim();
+    if (wantedSubject) {
+      const subName = wantedSubject;
       const subCode = subName.toUpperCase().replace(/\s+/g, '_');
       let subject = await Subject.findOne({
         schoolId: req.user.schoolId,
@@ -50,6 +69,8 @@ exports.createHomework = async (req, res) => {
         resolvedSubjectId = subject._id;
       }
     }
+
+    if (!resolvedSubjectId) return res.status(400).json({ message: 'That subject could not be found.' });
 
     // Check that teacher teaches this subject in this class
     const Teacher = require('../models/Teacher');
@@ -94,7 +115,7 @@ exports.createHomework = async (req, res) => {
       homework,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -125,7 +146,7 @@ exports.getAllHomework = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -159,7 +180,7 @@ exports.getHomeworkForStudent = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -214,7 +235,7 @@ exports.submitHomework = async (req, res) => {
       homework,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -248,7 +269,7 @@ exports.gradeHomework = async (req, res) => {
       submission,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -273,7 +294,7 @@ exports.updateHomework = async (req, res) => {
       homework,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -291,6 +312,6 @@ exports.deleteHomework = async (req, res) => {
 
     res.json({ message: 'Homework deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

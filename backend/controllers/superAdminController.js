@@ -15,6 +15,7 @@ const { FEATURES, FEATURE_KEYS, getPlansMap, invalidatePlans, clearSchoolPlanCac
 const { isValidTz } = require('../utils/time');
 const { invalidateSchoolStatus } = require('../middleware/auth');
 const Agent = require('../models/Agent');
+const { sendFailure } = require('../utils/httpError');
 
 // Money and audit history outlive the school it belongs to
 const KEEP_ON_SCHOOL_DELETE = new Set(['School', 'SubscriptionPayment', 'Commission', 'AuditLog']);
@@ -46,7 +47,7 @@ exports.login = async (req, res) => {
 
     res.json({ message: 'Login successful', user: admin, school: null, accessToken, refreshToken });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -112,7 +113,7 @@ exports.getStats = async (req, res) => {
       features: FEATURES,
     });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -152,7 +153,7 @@ exports.listSchools = async (req, res) => {
       pagination: { total, pages: Math.ceil(total / lim), currentPage: parseInt(page) },
     });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -162,7 +163,7 @@ exports.getSchool = async (req, res) => {
     if (!school) return res.status(404).json({ message: 'School not found' });
     res.json({ school: await withCounts(school) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -209,7 +210,7 @@ exports.createSchool = async (req, res) => {
 
     res.status(201).json({ message: 'School created', school, admin: { id: adminId, email: adminEmail, name: adminName } });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -238,7 +239,7 @@ exports.updateSchool = async (req, res) => {
     invalidateSchoolStatus(school._id);
     res.json({ message: 'School updated', school: await withCounts(school) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -255,7 +256,7 @@ exports.setSchoolStatus = async (req, res) => {
     invalidateSchoolStatus(school._id);
     res.json({ message: isActive ? 'School activated' : 'School suspended', school: await withCounts(school) });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -276,7 +277,7 @@ exports.resetAdminPassword = async (req, res) => {
     await admin.save();
     res.json({ message: 'Admin password reset', adminEmail: admin.email, temporaryPassword: temp });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -300,12 +301,12 @@ exports.deleteSchool = async (req, res) => {
     invalidateSchoolStatus(school._id);
     res.json({ message: 'School and all related data deleted', removed });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
 exports.getPlans = async (req, res) => {
-  try { res.json({ plans: await getPlansMap(), features: FEATURES }); } catch (e) { res.status(500).json({ message: e.message }); }
+  try { res.json({ plans: await getPlansMap(), features: FEATURES }); } catch (e) { sendFailure(res, e); }
 };
 
 /* ─────────────────────── PLAN MANAGEMENT ─────────────────────── */
@@ -328,7 +329,7 @@ exports.createPlan = async (req, res) => {
     invalidatePlans();
     res.status(201).json({ message: 'Plan created', plan });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -357,7 +358,7 @@ exports.updatePlan = async (req, res) => {
     clearSchoolPlanCache();
     res.json({ message: 'Plan updated', plan, schoolsUpdated: updated });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -370,7 +371,7 @@ exports.deletePlan = async (req, res) => {
     invalidatePlans();
     res.json({ message: 'Plan deleted' });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -398,7 +399,7 @@ exports.listOffers = async (req, res) => {
     const used = await School.aggregate([{ $match: { offerId: { $ne: null } } }, { $group: { _id: '$offerId', n: { $sum: 1 } } }]);
     const map = new Map(used.map((u) => [String(u._id), u.n]));
     res.json({ offers: offers.map((o) => ({ ...o.toObject(), schoolsUsing: map.get(String(o._id)) || 0 })) });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.createOffer = async (req, res) => {
@@ -414,7 +415,7 @@ exports.createOffer = async (req, res) => {
       await N.notify({ recipients: admins.map((a) => ({ id: a._id, role: 'admin' })), title: `New offer: ${offer.title}`, body: offer.description, link: '/admin/dashboard#/setup', type: 'offer' });
     }
     res.status(201).json({ message: 'Offer created', offer });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.updateOffer = async (req, res) => {
@@ -422,7 +423,7 @@ exports.updateOffer = async (req, res) => {
     const offer = await Offer.findByIdAndUpdate(req.params.id, cleanOffer(req.body), { new: true });
     if (!offer) return res.status(404).json({ message: 'Offer not found' });
     res.json({ message: 'Offer saved', offer });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.deleteOffer = async (req, res) => {
@@ -430,5 +431,5 @@ exports.deleteOffer = async (req, res) => {
     await School.updateMany({ offerId: req.params.id }, { offerId: null });
     await Offer.deleteOne({ _id: req.params.id });
     res.json({ message: 'Offer deleted' });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };

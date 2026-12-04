@@ -6,9 +6,10 @@ const Session = require('../models/CashierSession'); const Line = require('../mo
 const Student = require('../models/Student'); const Parent = require('../models/Parent'); const School = require('../models/School'); const AppSetting = require('../models/AppSetting'); const PaymentProof = require('../models/PaymentProof');
 const F = require('../utils/schoolFinance'); const G = require('../utils/guardianRights'); const N = require('../utils/notify'); const { audit } = require('../utils/audit');
 const { buildSummary } = require('./feeCenterController')._internals;
+const { sendFailure } = require('../utils/httpError');
 
 const isId = (v) => mongoose.isValidObjectId(String(v || ''));
-const fail = (res, e) => res.status(500).json({ message: e.message });
+const fail = (res, e) => sendFailure(res, e);
 const str = (v, n = 200) => String(v ?? '').trim().slice(0, n);
 const whole = (v) => { const n = Number(v); return Number.isInteger(n) ? n : NaN; };
 const pg = (q) => ({ p: Math.max(1, parseInt(q.page, 10) || 1), l: Math.min(100, Math.max(1, parseInt(q.limit, 10) || 25)) });

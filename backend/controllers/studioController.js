@@ -177,7 +177,7 @@ exports.submit = wrap(async (req, res) => {
   if (report.errors.length) { await v.save(); return bad(res, 422, `Fix ${report.errors.length} problem${report.errors.length > 1 ? 's' : ''} before sending for review.`, { report }); }
   const w = who(req); Object.assign(v, { state: 'Review', submittedById: w.id, submittedByName: w.name, submittedAt: new Date(), hash: S.sha({ layout: v.layout, theme: v.theme }) }); await v.save();
   await audit(req, { action: 'studio.version.submit', entityType: 'DocTemplateVersion', entityId: v._id, schoolId, detail: { template: t.name, version: v.version } });
-  try { const admins = (await N.admins(schoolId)).filter((a) => String(a.id) !== String(w.id)); if (admins.length) await N.notify({ schoolId, recipients: admins, title: 'Template waiting for approval', body: `${t.name} version ${v.version} was sent for review by ${w.name}.`, link: '/admin/studio', type: 'documents', key: `studio-review-${v._id}` }); } catch (e) { /* best effort */ }
+  try { const admins = (await N.admins(schoolId)).filter((a) => String(a.id) !== String(w.id)); if (admins.length) await N.notify({ schoolId, recipients: admins, title: 'Template waiting for approval', body: `${t.name} version ${v.version} was sent for review by ${w.name}.`, link: '/admin/dashboard#/studio', type: 'documents', key: `studio-review-${v._id}` }); } catch (e) { /* best effort */ }
   res.json({ version: verView(v) });
 });
 

@@ -7,6 +7,7 @@ const School = require('../models/School');
 const { nowInTz } = require('../utils/time');
 const { hashPassword, validatePasswordStrength } = require('../utils/password');
 const guardianRights = require('../utils/guardianRights');
+const { sendFailure } = require('../utils/httpError');
 
 const PWD_MSG = 'Password must be at least 6 characters, contain 1 capital letter, 1 number, and 1 special character';
 const isId = (v) => mongoose.Types.ObjectId.isValid(v);
@@ -58,7 +59,7 @@ exports.adminList = async (req, res) => {
     const total = await Parent.countDocuments(query);
     res.json({ parents, pagination: { total, pages: Math.ceil(total / lim), currentPage: parseInt(page) } });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -90,7 +91,7 @@ exports.adminCreate = async (req, res) => {
     res.status(201).json({ message: 'Parent account created', parent: populated });
   } catch (e) {
     if (e.code === 11000) return res.status(400).json({ message: 'A parent with this email already exists' });
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -119,7 +120,7 @@ exports.adminUpdate = async (req, res) => {
     const populated = await Parent.findById(parent._id).populate({ path: 'children', select: 'name rollNumber classId', populate: { path: 'classId', select: 'standard division' } });
     res.json({ message: 'Parent updated', parent: populated });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -129,7 +130,7 @@ exports.adminDelete = async (req, res) => {
     if (!r) return res.status(404).json({ message: 'Parent not found' });
     res.json({ message: 'Parent deleted' });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -182,7 +183,7 @@ exports.getMyChildren = async (req, res) => {
 
     res.json({ parent: { _id: parent._id, name: parent.name, email: parent.email, phone: parent.phone, relationship: parent.relationship }, children, threshold: LOW_ATTENDANCE_THRESHOLD, today: sn.dateKey });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -215,7 +216,7 @@ exports.getChildAttendance = async (req, res) => {
       ...buildDailyReport(records),
     });
   } catch (e) {
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 

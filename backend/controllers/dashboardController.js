@@ -5,6 +5,7 @@ const Complaint = require('../models/Complaint');
 const Notice = require('../models/Notice');
 const Marks = require('../models/Marks');
 const Exam = require('../models/Exam');
+const { sendFailure } = require('../utils/httpError');
 
 // Get Admin Dashboard Stats
 exports.getAdminStats = async (req, res) => {
@@ -51,7 +52,7 @@ exports.getAdminStats = async (req, res) => {
       upcomingExams,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -100,7 +101,7 @@ exports.getTeacherStats = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -159,7 +160,7 @@ exports.getStudentStats = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -189,6 +190,6 @@ exports.getAnalytics = async (req, res) => {
       complaints,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

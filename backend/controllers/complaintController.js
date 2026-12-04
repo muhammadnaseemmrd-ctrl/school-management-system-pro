@@ -1,5 +1,6 @@
 const Complaint = require('../models/Complaint');
 const N = require('../utils/notify');
+const { sendFailure } = require('../utils/httpError');
 const tellRaiser = async (req, c, title) => {
   const role = N.roleOfModel(c.raisedByModel);
   const id = c.raisedBy && (c.raisedBy._id || c.raisedBy);
@@ -11,7 +12,12 @@ exports.createComplaint = async (req, res) => {
   try {
     const { title, description, category, priority, attachments } = req.body;
 
-    const raisedByModel = req.user.role === 'admin' ? 'User' : (req.user.role === 'teacher' ? 'Teacher' : 'Student');
+    // Whoever raised it is recorded as what they are. Folding every non-staff role into 'Student'
+    // put a parent's id on a student record, and the notice about the outcome then went to a
+    // student who does not exist.
+    const MODEL_OF_ROLE = { admin: 'User', teacher: 'Teacher', student: 'Student', parent: 'Parent' };
+    const raisedByModel = MODEL_OF_ROLE[req.user.role];
+    if (!raisedByModel) return res.status(403).json({ message: 'This kind of account cannot raise a grievance.' });
 
     const complaint = await Complaint.create({
       schoolId: req.user.schoolId,
@@ -29,7 +35,7 @@ exports.createComplaint = async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -59,7 +65,7 @@ exports.getAllComplaints = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -90,7 +96,7 @@ exports.getMyComplaints = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -124,7 +130,7 @@ exports.assignComplaint = async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -156,7 +162,7 @@ exports.resolveComplaint = async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -195,7 +201,7 @@ exports.addComment = async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -230,6 +236,6 @@ exports.updateComplaintStatus = async (req, res) => {
       complaint,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

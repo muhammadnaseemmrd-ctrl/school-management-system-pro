@@ -1,6 +1,7 @@
 const Class = require('../models/Class');
 const Campus = require('../utils/campus');
 const { safeBody } = require('../utils/tenantGuard');
+const { sendFailure } = require('../utils/httpError');
 
 // Get All Classes
 exports.getAllClasses = async (req, res) => {
@@ -28,7 +29,7 @@ exports.getAllClasses = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -48,7 +49,7 @@ exports.getClassById = async (req, res) => {
 
     res.json({ class: classData });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -135,7 +136,7 @@ exports.createClass = async (req, res) => {
     if (error.code === 11000 || error.message?.includes('E11000') || error.message?.includes('duplicate key')) {
       return res.status(400).json({ message: 'Class standard and division already exists.' });
     }
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -159,7 +160,7 @@ exports.updateClass = async (req, res) => {
       class: classData,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -268,7 +269,7 @@ exports.deleteClass = async (req, res) => {
 
     res.json({ message: 'Class deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -313,7 +314,7 @@ exports.deleteStandard = async (req, res) => {
 
     res.json({ message: `All divisions for standard ${standardName} deleted successfully` });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -343,7 +344,7 @@ exports.getClassStudents = async (req, res) => {
       totalStudents: students.length,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -448,6 +449,6 @@ exports.bulkSetupClasses = async (req, res) => {
     if (error.code === 11000 || error.message?.includes('E11000') || error.message?.includes('duplicate key')) {
       return res.status(400).json({ message: 'One or more of the classes you are trying to configure already exist.' });
     }
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };

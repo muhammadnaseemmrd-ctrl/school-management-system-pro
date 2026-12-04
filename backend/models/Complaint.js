@@ -13,9 +13,13 @@ const complaintSchema = new mongoose.Schema(
       required: true,
     },
     raisedByModel: {
+      // A parent can raise a grievance, so 'Parent' has to be one of these. Without it a parent's
+      // grievance was stored as a Student with the parent's own id, which meant the notice telling
+      // them it had been resolved was written for a student who does not exist, and nobody ever
+      // read it.
       type: String,
       required: true,
-      enum: ['User', 'Teacher', 'Student'],
+      enum: ['User', 'Teacher', 'Student', 'Parent'],
       default: 'Student',
     },
     title: {
@@ -61,7 +65,7 @@ const complaintSchema = new mongoose.Schema(
         },
         userModel: {
           type: String,
-          enum: ['User', 'Teacher', 'Student'],
+          enum: ['User', 'Teacher', 'Student', 'Parent'],
           default: 'Student',
         },
         comment: String,

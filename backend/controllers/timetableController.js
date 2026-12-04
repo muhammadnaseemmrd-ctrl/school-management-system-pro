@@ -6,6 +6,7 @@ const Class = require('../models/Class');
 const TT = require('../utils/timetableOps');
 const Room = require('../models/Room');
 const Student = require('../models/Student');
+const { sendFailure } = require('../utils/httpError');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ exports.getConfig = async (req, res) => {
   try {
     const config = await TimetableConfig.findOne({ schoolId: req.user.schoolId });
     res.json({ config: config || null });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.saveConfig = async (req, res) => {
@@ -153,7 +154,7 @@ exports.saveConfig = async (req, res) => {
       { upsert: true, new: true }
     );
     res.json({ config });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 // ─── Get Timetable for a class ─────────────────────────────────────────────
@@ -166,7 +167,7 @@ exports.getTimetable = async (req, res) => {
       .populate('slots.teacherId', 'name')
       .sort({ dayOfWeek: 1 });
     res.json({ timetables });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 exports.getAllTimetables = async (req, res) => {
@@ -176,7 +177,7 @@ exports.getAllTimetables = async (req, res) => {
       .populate('slots.subjectId', 'name code')
       .populate('slots.teacherId', 'name');
     res.json({ timetables });
-  } catch (e) { res.status(500).json({ message: e.message }); }
+  } catch (e) { sendFailure(res, e); }
 };
 
 // ─── Edit a single period (admin) ─────────────────────────────────────────────
@@ -266,7 +267,7 @@ exports.updateSlot = async (req, res) => {
     res.json({ message: clear ? 'Period cleared.' : 'Period updated.', timetable: updated });
   } catch (e) {
     console.error('Timetable slot update error:', e);
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 
@@ -545,7 +546,7 @@ exports.generateTimetable = async (req, res) => {
     res.json({ message: 'Timetable generated successfully!', classesProcessed: classes.length, slotsPerDay: daySlots.length, preservedManual, droppedManual, roomsPlaced, roomsUnplaced });
   } catch (e) {
     console.error('Timetable generation error:', e);
-    res.status(500).json({ message: e.message });
+    sendFailure(res, e);
   }
 };
 

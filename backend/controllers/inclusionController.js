@@ -161,7 +161,7 @@ exports.setState = wrap('setState', async (req, res) => {
         schoolId, recipients: [{ id: cls.classTeacherId, role: 'teacher' }],
         title: `${p.studentName} has a support plan`,
         body: `${(p.adjustments || []).length} thing${(p.adjustments || []).length === 1 ? '' : 's'} to do differently. Open Support plans to read them. The reason is private.`,
-        link: '#/support', key: `support:${p._id}`,
+        link: '#/inclusion', key: `support:${p._id}`,
       }).catch(() => {});
     }
   }

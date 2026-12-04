@@ -2,6 +2,7 @@ const FeeStructure = require('../models/FeeStructure');
 const StudentFee = require('../models/StudentFee');
 const Student = require('../models/Student');
 const Class = require('../models/Class');
+const { sendFailure } = require('../utils/httpError');
 
 // Get Fee Structures
 exports.getFeeStructures = async (req, res) => {
@@ -9,7 +10,7 @@ exports.getFeeStructures = async (req, res) => {
     const structures = await FeeStructure.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 });
     res.json({ structures });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -65,7 +66,7 @@ exports.setFeeStructure = async (req, res) => {
 
     res.status(200).json({ message: 'Fee structure configured successfully', structure });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -83,7 +84,7 @@ exports.deleteFeeStructure = async (req, res) => {
 
     res.json({ message: 'Fee structure deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -100,7 +101,7 @@ exports.getStudentFeesByStandard = async (req, res) => {
 
     res.json({ fees });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -172,7 +173,7 @@ exports.toggleQuarterPaymentStatus = async (req, res) => {
 
     res.json({ message: 'Payment status updated successfully', fee: updatedFee });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
 
@@ -207,6 +208,6 @@ exports.getStudentOwnFee = async (req, res) => {
     const structure = await FeeStructure.findOne({ schoolId: req.user.schoolId, standard: fee.classId?.standard });
     res.json({ fee, structure });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    sendFailure(res, error);
   }
 };
