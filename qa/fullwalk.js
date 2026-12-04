@@ -234,6 +234,31 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
       await ctx.close();
     }
 
+    // M02: the spaces screen is real, and the work inside a class is one list
+    for (const role of ['teacher', 'student']) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const pg = await ctx.newPage();
+      try {
+        await signIn(pg, role);
+        await pg.goto('about:blank');
+        await pg.goto(BASE + '/app/learning/spaces', { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(2800);
+        const st = await panelState(pg);
+        log(/class/i.test(st.text) && !BROKEN.test(st.text), `${role}: /app/learning/spaces lists classes (${st.words} words)`);
+
+        const card = pg.locator('a[href^="/app/learning/spaces/"]').first();
+        if (await card.count()) {
+          await card.click();
+          await pg.waitForTimeout(2800);
+          const inside = await panelState(pg);
+          log(pg.url().includes('/activities'), `${role}: opening a class goes to its work (${pg.url().replace(BASE, '').slice(0, 56)})`);
+          log(!BROKEN.test(inside.text) && inside.words > 10, `${role}: and the work list renders (${inside.words} words)`);
+          log(/holds no work of its own/i.test(inside.text), `${role}: and it says plainly that it keeps nothing itself`);
+        } else log(false, `${role}: no class to open`);
+      } catch (e) { log(false, `${role} spaces: ${String(e.message).split('\n')[0].slice(0, 90)}`); }
+      await ctx.close();
+    }
+
     // INT-002: Back moves between canonical addresses, and still cannot leave a dashboard.
     {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

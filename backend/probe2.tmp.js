@@ -1,0 +1,15 @@
+process.env.VERCEL='1'; process.env.DATABASE_URL='pglite:memory'; process.env.SEED_DEMO='true';
+process.env.JWT_SECRET='t'; process.env.JWT_REFRESH_SECRET='r';
+process.env.SUPERADMIN_EMAIL='o@t.local'; process.env.SUPERADMIN_PASSWORD='Super@12345';
+const http=require('http'); const app=require('./server'); const m=require('./lib/pgdoc');
+(async()=>{const s=http.createServer(app); await new Promise(r=>s.listen(0,r));
+const base=`http://127.0.0.1:${s.address().port}`;
+const call=async(mm,u,t,b)=>{const r=await fetch(base+'/api'+u,{method:mm,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:b?JSON.stringify(b):undefined});let d=null;try{d=await r.json()}catch{};return{s:r.status,d}};
+await call('GET','/schools/branding');
+const lg=async(e,p)=>{const d=(await call('POST','/auth/login',null,{email:e,password:p,schoolCode:'DEMO01'})).d||{};return d.token||d.accessToken;};
+const P=await lg('parent@demo.school','Parent@123');
+const prof=await call('GET','/auth/profile',P); console.log('parent id:', JSON.stringify(prof.d&&prof.d.user&&prof.d.user._id));
+const GL=m.model('GuardianLink'); const links=await GL.find({});
+console.log('links:', links.length, links.slice(0,3).map(l=>({parentId:String(l.parentId),studentId:String(l.studentId),validTo:l.validTo,viewInfo:l.rights&&l.rights.viewInfo})));
+const r=await call('GET','/learning/spaces',P); console.log('spaces for parent:', r.s, JSON.stringify(r.d).slice(0,200));
+s.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

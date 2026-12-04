@@ -22,6 +22,16 @@ import TeacherDashboard from '../pages/teacher/Dashboard';
 import StudentDashboard from '../pages/student/Dashboard';
 import ParentDashboard from '../pages/parent/Dashboard';
 import DirectorDashboard from '../pages/director/Dashboard';
+import { SpaceList, SpaceActivities } from './Learning';
+
+// Routes that now have a screen of their own rather than a dashboard behind them (M02). Anything
+// not listed here still falls through to the dashboard that owns it, which is how the tree grows
+// without a flag day.
+const OWN_SCREEN = {
+  '/app/learning/spaces': SpaceList,
+  '/app/learning/spaces/:spaceId/activities': SpaceActivities,
+  '/app/learning/spaces/:spaceId': SpaceActivities,
+};
 
 const BY_ROLE = {
   admin: AdminDashboard, teacher: TeacherDashboard, student: StudentDashboard,
@@ -90,6 +100,17 @@ export default function CanonicalShell() {
   if (path === '/app' || path === '/app/') return <Navigate to={HOME_FOR[role] || `/${role}/dashboard`} replace />;
   if (!route) return <Refused what="that address" />;
   if (!route.roles.includes(role)) return <Refused what={`"${route.title}"`} />;
+
+  // A route with a screen of its own renders it, inside the same breadcrumbs.
+  const Own = OWN_SCREEN[route.path];
+  if (Own) {
+    return (
+      <>
+        <Breadcrumbs path={route.path} params={params} />
+        <Own role={role} />
+      </>
+    );
+  }
 
   const Dashboard = BY_ROLE[role];
   if (!Dashboard) return <Navigate to={`/${role}/dashboard`} replace />;
