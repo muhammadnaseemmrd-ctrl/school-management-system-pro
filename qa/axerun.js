@@ -12,8 +12,8 @@ const L = {
 // The canonical /app addresses, which are their own screens rather than dashboard tabs. Until
 // these were listed here, nothing checked them for accessibility at all.
 const CANON = {
-  admin: ['/app/curriculum/frameworks', '/app/library', '/app/library/review', '/app/learning/spaces'],
-  teacher: ['/app/library', '/app/lessons', '/app/lessons/review', '/app/learning/spaces'],
+  admin: ['/app/curriculum/frameworks', '/app/library', '/app/library/review', '/app/learning/spaces', '/app/support/passports', '/app/support/delivered'],
+  teacher: ['/app/library', '/app/lessons', '/app/lessons/review', '/app/learning/spaces', '/app/support/passports'],
   student: ['/app/library', '/app/learning/spaces'],
   parent: [],
 };

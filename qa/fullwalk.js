@@ -248,6 +248,9 @@ const currentHash = async (pg) => pg.evaluate(() => (window.location.hash || '')
       ['teacher', '/app/lessons', /lesson|plan|no plans/i],
       ['teacher', '/app/lessons/review', /read|plan|nothing to read/i],
       ['student', '/app/library', /librar|material|nothing here/i],
+      // M05: the passport a teacher reads, and the shortfall report.
+      ['teacher', '/app/support/passports', /talk with|passport|nothing yet/i],
+      ['admin', '/app/support/delivered', /support|agreed|delivered|everything agreed/i],
     ];
     for (const [role, url, want] of CASES) {
       if (!url) { log(false, `${role}: no child id, so the canonical child route could not be checked`); continue; }

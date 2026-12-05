@@ -52,6 +52,8 @@ export const ROUTES = [
   { path: '/app/library', roles: ['admin', 'teacher', 'student', 'parent'], title: 'Library' },
   { path: '/app/library/review', roles: ['admin', 'teacher'], parent: '/app/library',
     title: 'Library review' },
+  { path: '/app/support/passports', roles: ['admin', 'teacher'], title: 'How to talk with' },
+  { path: '/app/support/delivered', roles: ['admin', 'teacher'], title: 'Support delivered' },
   { path: '/app/lessons', roles: ['admin', 'teacher'], title: 'Lesson plans' },
   { path: '/app/lessons/review', roles: ['admin', 'teacher'], parent: '/app/lessons',
     title: 'Plans to read' },

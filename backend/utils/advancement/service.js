@@ -39,5 +39,15 @@ const note = (req, action, entityType, entityId, detail, schoolId) => audit(req,
 const same = (a, b) => { const x = Buffer.from(String(a || '')); const y = Buffer.from(String(b || '')); return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y); };
 const person = async (schoolId, id) => { if (!id) return null; const User = require('../../models/User'); const Teacher = require('../../models/Teacher'); let u = null; try { u = await User.findOne({ _id: oid(id), schoolId: oid(schoolId) }).select('name role isActive'); } catch (e) { return null; } if (u && u.isActive !== false) return { id: u._id, name: u.name, role: u.role }; try { const t = await Teacher.findOne({ _id: oid(id), schoolId: oid(schoolId) }).select('name'); if (t) return { id: t._id, name: t.name, role: 'teacher' }; } catch (e) { /* none */ } return null; };
 const money = (n) => Math.round(Number(n) * 100) / 100;
-const minCell = async (schoolId) => { try { const a = require('../analytics/catalog'); return (await require('../../models/AppSetting').findOne({ schoolId, key: 'analytics-settings' }))?.value?.minCell || a.MIN_CELL || 5; } catch (e) { return 5; } };
+// A school's suppression threshold lives in its analytics measure definitions (E25). This used to
+// look in AppSetting, which is a platform-wide key/value store with no schoolId column at all, so
+// the lookup could never match and every school silently got 5 — including one that had set 10 for
+// exactly this reason. The highest threshold in force wins.
+const minCell = async (schoolId) => {
+  try {
+    const defs = await require('../analytics/catalog').definitions(schoolId);
+    const set = [...defs.values()].map((d) => Number(d.minCell)).filter((n) => Number.isFinite(n) && n > 0);
+    return set.length ? Math.max(...set) : 5;
+  } catch (e) { return 5; }
+};
 module.exports = { adminWide, same, person, money, S, Fail, oid, sid, wide, guard, staff, nextNo, link, parse, day, isDay, addMonths, addDays, txt, email, phone, csvCell, note, minCell, vault, can };

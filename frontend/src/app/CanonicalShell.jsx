@@ -27,6 +27,7 @@ import Results from './Results';
 import { ContentLibrary, ContentReview } from './ContentLibrary';
 import { FrameworkList, FrameworkView } from './Curriculum';
 import { LessonList, LessonReview } from './Lessons';
+import { Passports, ServiceDelivery } from './Support';
 import Finder from './Finder';
 import useCapabilities from './useCapabilities';
 
@@ -43,6 +44,8 @@ const OWN_SCREEN = {
   '/app/curriculum/frameworks/:frameworkId': FrameworkView,
   '/app/library': ContentLibrary,
   '/app/library/review': ContentReview,
+  '/app/support/passports': Passports,
+  '/app/support/delivered': ServiceDelivery,
   '/app/lessons': LessonList,
   '/app/lessons/review': LessonReview,
 };
