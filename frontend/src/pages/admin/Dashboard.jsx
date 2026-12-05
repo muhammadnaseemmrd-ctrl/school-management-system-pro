@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { tabFromHash } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import { Accessibility, Inbox, 
   ArrowRight, BarChart3, Bell, BookOpen, GraduationCap, Users, Search, 
@@ -65,14 +66,9 @@ const AdminDashboard = () => {
   const [docsFor, setDocsFor] = useState(null);
   const { has } = usePlan();
   const [pendingProofs, setPendingProofs] = useState(0);
-  const getTabFromHash = () => {
-    const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['inclusion', 'bookShelf', 'pendingChanges', 'termPapers', 'books', 'guide', 'staffAttendance', 'branches', 'dataCentre', 'assistant', 'advancement', 'securityDevices', 'overview', 'teachers', 'students', 'classes', 'subjects', 'exams', 'notices', 'grievances', 'fees', 'teacherAssignments', 'timetable', 'parents', 'attendance', 'feesCenter', 'access', 'admissions', 'finance', 'staff', 'attendanceDesk', 'safetyDesk', 'earlyYears', 'familyDesk', 'careDesk', 'timetablePlan', 'syncDesk', 'studio', 'assessments', 'omr', 'brand', 'saasSupport', 'migration', 'registrar', 'training', 'library', 'purchasing', 'transport', 'accounts', 'analytics', 'group', 'integrations', 'setup'];
-    if (hash && validTabs.includes(hash)) {
-      return hash;
-    }
-    return null;
-  };
+  // Read through the shared registry so a screen this role names differently — '#/care'
+  // meaning the care desk — is understood here too, not only when the bell is clicked.
+  const getTabFromHash = () => tabFromHash('admin');
 
   const [activeTab, setActiveTab] = useState(() => {
     const tabFromHash = getTabFromHash();
@@ -106,14 +102,31 @@ const AdminDashboard = () => {
   useEffect(() => {
     const handlePopState = (e) => {
       if (inCanonicalTree) return;
-      const pageUrl = `${window.location.pathname}#/${activeTab}`;
-      // Replenish sentinel stack — push 5 entries back each time to keep the buffer deep
+      // Replenish sentinel stack — push 5 entries back each time to keep the buffer deep.
+      // The URL to hold is whatever the hash says now, not the tab this closure was built with:
+      // pinning the stale tab here undid any hash a notification had just set.
+      const fromHash = getTabFromHash();
+      if (fromHash && fromHash !== activeTab) setActiveTab(fromHash);
+      const tab = fromHash || activeTab;
+      const pageUrl = `${window.location.pathname}#/${tab}`;
       for (let i = 0; i < 5; i++) {
-        window.history.pushState({ tab: activeTab, sentinel: i }, '', pageUrl);
+        window.history.pushState({ tab, sentinel: i }, '', pageUrl);
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeTab]);
+
+  // A link to '#/<tab>' on the page we are already on is a same-document change: it remounts
+  // nothing, so without this the hash moved and the screen did not. Every notification that
+  // points at the dashboard the person is already looking at depended on it.
+  useEffect(() => {
+    const onHash = () => {
+      const tab = getTabFromHash();
+      if (tab && tab !== activeTab) setActiveTab(tab);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, [activeTab]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [teachers, setTeachers] = useState([]);
@@ -1295,14 +1308,18 @@ const AdminDashboard = () => {
         maxMarks: subjectForm.maxMarks,
         minMarks: subjectForm.minMarks,
         standard: subjectForm.standards.join(','),
+        // The yearly total is optional. A blank one is sent as null, not 0: Number('') is 0, which
+        // would have asked the timetable for zero lectures a week instead of letting it fall back.
         lecturesPerStandard: subjectForm.standards.map(std => {
           const matched = subjectForm.lecturesPerStandard?.find(l => l.standard === std);
+          const total = matched && matched.totalPortionLectures !== '' && matched.totalPortionLectures != null
+            ? Number(matched.totalPortionLectures) : null;
           return {
             standard: std,
-            weeklyLectures: matched ? Math.ceil(Number(matched.totalPortionLectures) / 30) : 2,
-            lectureDuration: matched ? matched.lectureDuration : '60',
-            totalPortionLectures: matched ? Number(matched.totalPortionLectures) : 40,
-            weightage: matched ? Number(matched.weightage) : 1
+            weeklyLectures: total ? Math.max(1, Math.ceil(total / 30)) : 2,
+            lectureDuration: matched && matched.lectureDuration ? String(matched.lectureDuration) : '60',
+            totalPortionLectures: total,
+            weightage: matched && matched.weightage ? Number(matched.weightage) : 1
           };
         })
       };
@@ -1957,6 +1974,43 @@ const AdminDashboard = () => {
                 </div>
 
                 {(() => {
+                  // Which standard a teacher belongs to, read from the fields the Teacher model
+                  // actually has. An earlier version of this screen filtered on `assignedSubjects`
+                  // and `assignedClasses`, which exist on no record, so every teacher was invisible.
+                  const idOf = (v) => String(v?._id || v || '');
+                  const subjectsOfTeacher = (t) => [
+                    ...(t.subjectIds || []).map(idOf),
+                    ...(t.assignedSubjectStandards || []).map(a => idOf(a.subjectId)),
+                    ...(t.subjectClassAssignments || []).map(a => idOf(a.subjectId)),
+                  ];
+                  const classesOfTeacher = (t) => [
+                    ...(t.classIds || []).map(idOf),
+                    ...(t.subjectClassAssignments || []).map(a => idOf(a.classId)),
+                    ...(t.classTeacherOf ? [idOf(t.classTeacherOf)] : []),
+                  ];
+                  // Standards named directly on a per-subject assignment, with no class behind them.
+                  const standardsOfTeacher = (t) => (t.assignedSubjectStandards || []).flatMap(a => a.standards || []);
+                  const classIdsOfStd = (std) => classes.filter(c => c.standard === std).map(c => c._id).map(idOf);
+                  const subjectIdsOfStd = (std) => subjects
+                    .filter(s => s.standard && s.standard.split(',').map(x => x.trim()).includes(std))
+                    .map(s => s._id).map(idOf);
+                  // A teacher is in this standard through a subject of it, a class of it, or a named standard.
+                  const inStandard = (t, std) => {
+                    const subIds = subjectIdsOfStd(std); const clsIds = classIdsOfStd(std);
+                    return subjectsOfTeacher(t).some(id => subIds.includes(id))
+                      || classesOfTeacher(t).some(id => clsIds.includes(id))
+                      || standardsOfTeacher(t).includes(std);
+                  };
+                  // A teacher teaches this subject in this standard. A subject-and-class pairing is
+                  // the precise answer; a bare subject or a named standard counts when no pairing exists.
+                  const teachesSubject = (t, sub, std) => {
+                    const sId = idOf(sub._id); const clsIds = classIdsOfStd(std);
+                    if ((t.subjectClassAssignments || []).some(a => idOf(a.subjectId) === sId && clsIds.includes(idOf(a.classId)))) return true;
+                    if ((t.assignedSubjectStandards || []).some(a => idOf(a.subjectId) === sId && (a.standards || []).includes(std))) return true;
+                    return (t.subjectIds || []).map(idOf).includes(sId)
+                      && (classesOfTeacher(t).some(id => clsIds.includes(id)) || !classesOfTeacher(t).length);
+                  };
+
                   // All unique standards that have at least a class or a subject
                   const allStds = [...new Set([
                     ...classes.map(c => c.standard),
@@ -1972,8 +2026,43 @@ const AdminDashboard = () => {
                     );
                   }
 
+                  // A teacher who matches no standard at all would otherwise appear nowhere on this
+                  // screen, which is how a newly added teacher came to look as though they had not saved.
+                  const homeless = teachers.filter(t => !allStds.some(std => inStandard(t, std)));
+
                   return (
                     <div className="space-y-6">
+                      {homeless.length > 0 && (
+                        <div className="rounded-3xl border border-amber-300 bg-amber-50/60 p-5 space-y-3">
+                          <div>
+                            <p className="text-sm font-black text-[#1b2837]">Not yet assigned to any standard</p>
+                            <p className="text-[11px] text-[#5b6b7b] mt-0.5">
+                              {homeless.length} teacher{homeless.length !== 1 ? 's' : ''} with no class and no subject yet.
+                              Edit one to give them a class or a subject and they will move into that standard below.
+                            </p>
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {homeless.map(teacher => (
+                              <div key={teacher._id} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-white">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="h-8 w-8 rounded-xl bg-amber-100 flex items-center justify-center text-amber-700 font-black text-xs shrink-0">
+                                    {teacher.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-[#1b2837] text-xs leading-tight truncate">{teacher.name}</p>
+                                    <p className="text-[10px] text-[#5b6b7b] truncate">{teacher.email}</p>
+                                  </div>
+                                </div>
+                                <div className="flex gap-1 shrink-0">
+                                  <button onClick={() => handleOpenEditTeacher(teacher)} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Edit Teacher"><Edit className="h-3.5 w-3.5" /></button>
+                                  <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Staff badge and letters"><FileText className="h-3.5 w-3.5" /></button>
+                                  <button onClick={() => handleDeleteTeacher(teacher._id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Delete Teacher"><Trash2 className="h-3.5 w-3.5" /></button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       {allStds.map(std => {
                         // Subjects assigned to this standard
                         const stdSubjects = subjects.filter(s =>
@@ -1989,11 +2078,10 @@ const AdminDashboard = () => {
                           });
 
                           // Count total teachers assigned across all subjects in this standard
-                          const allSubjectIds = stdSubjects.map(s => s._id);
+                          // Everyone who belongs to this standard, by subject, by class or by named
+                          // standard — not subject assignments alone, or a class teacher reads as zero.
                           const totalTeachers = new Set(
-                            teachers
-                              .filter(t => t.assignedSubjects?.some(sid => allSubjectIds.includes(sid?._id || sid)))
-                              .map(t => t._id)
+                            teachers.filter(t => inStandard(t, std)).map(t => t._id)
                           ).size;
 
                           return (
@@ -2040,11 +2128,7 @@ const AdminDashboard = () => {
                                     <p className="text-xs text-[#5b6b7b] italic text-center py-4">No subjects assigned to this standard yet.</p>
                                   ) : (
                                     stdSubjects.map(sub => {
-                                      const subTeachers = teachers.filter(t =>
-                                        t.assignedSubjects && t.assignedSubjects.some(sid =>
-                                          (sid?._id || sid) === sub._id
-                                        )
-                                      );
+                                      const subTeachers = teachers.filter(t => teachesSubject(t, sub, std));
                                       return (
                                         <div key={sub._id} className="rounded-2xl border border-[#e3e7e7]/70 bg-white p-4 space-y-3">
                                           {/* Subject row */}
@@ -2092,16 +2176,10 @@ const AdminDashboard = () => {
 
                                   {/* Unassigned teachers */}
                                   {(() => {
-                                    const allSubjectIds = stdSubjects.map(s => s._id);
-                                    const assignedTeacherIds = new Set(
-                                      teachers.filter(t =>
-                                        t.assignedSubjects?.some(sid => allSubjectIds.includes(sid?._id || sid))
-                                      ).map(t => t._id)
-                                    );
-                                    const stdClassIds = classes.filter(c => c.standard === std).map(c => c._id);
+                                    // In this standard, but under none of its subjects: a class teacher,
+                                    // or someone given the class without a subject yet.
                                     const unassigned = teachers.filter(t =>
-                                      !assignedTeacherIds.has(t._id) &&
-                                      t.assignedClasses?.some(cid => stdClassIds.includes(cid?._id || cid))
+                                      inStandard(t, std) && !stdSubjects.some(sub => teachesSubject(t, sub, std))
                                     );
                                     if (unassigned.length === 0) return null;
                                     return (
@@ -3356,9 +3434,15 @@ const AdminDashboard = () => {
                                 <div className="grid grid-cols-3 gap-4 max-h-[25rem] overflow-y-auto pr-1">
                                   {subjectForm.standards.map(std => {
                                     const matched = subjectForm.lecturesPerStandard?.find(l => l.standard === std);
-                                    const currentDuration = matched ? (matched.lectureDuration || '60') : '60';
-                                    const currentTotal = matched ? matched.totalPortionLectures : '';
-                                    
+                                    const currentDuration = matched && matched.lectureDuration !== undefined && matched.lectureDuration !== null
+                                      ? String(matched.lectureDuration) : '60';
+                                    const currentTotal = matched && matched.totalPortionLectures != null ? matched.totalPortionLectures : '';
+                                    // Anything that is not one of the three offered lengths is a school's own
+                                    // figure, so the select shows "Custom" and the minutes box opens beside it.
+                                    // Choosing Custom clears the field, and an empty value has to stay empty —
+                                    // falling back to '60' here closed the box the moment it opened.
+                                    const isCustomDuration = !['30', '45', '60'].includes(currentDuration);
+
                                     const updateField = (field, val) => {
                                       const updated = [...(subjectForm.lecturesPerStandard || [])];
                                       const idx = updated.findIndex(l => l.standard === std);
@@ -3386,13 +3470,13 @@ const AdminDashboard = () => {
                                         
                                         <div className="space-y-2">
                                           <div className="flex flex-col gap-0.5">
-                                            <span className="text-[10px] text-[#5b6b7b] font-bold">Total Yearly:</span>
+                                            <span className="text-[10px] text-[#5b6b7b] font-bold">Total Yearly: <span className="font-normal text-[#8a99a8]">(optional)</span></span>
                                             <input
                                               type="number"
-                                              required
                                               min="1"
                                               max="1000"
-                                              placeholder="E.g., 80"
+                                              placeholder="Leave blank"
+                                              title="How many lectures this subject needs across the year. Leave it blank and the timetable assumes about two a week."
                                               value={currentTotal}
                                               onChange={(e) => updateField('totalPortionLectures', e.target.value === '' ? '' : Number(e.target.value))}
                                               className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 font-bold outline-none text-center"
@@ -3402,14 +3486,31 @@ const AdminDashboard = () => {
                                           <div className="flex flex-col gap-0.5">
                                             <span className="text-[10px] text-[#5b6b7b] font-bold">Duration:</span>
                                             <select
-                                              value={currentDuration}
-                                              onChange={(e) => updateField('lectureDuration', e.target.value)}
+                                              value={isCustomDuration ? 'custom' : currentDuration}
+                                              onChange={(e) => updateField('lectureDuration', e.target.value === 'custom' ? '' : e.target.value)}
                                               className="w-full rounded-lg border border-[#e3e7e7] bg-[#f7f6f2] px-2 py-1 font-bold outline-none text-[11px]"
                                             >
                                               <option value="30">30m</option>
                                               <option value="45">45m</option>
                                               <option value="60">60m</option>
+                                              <option value="custom">Custom…</option>
                                             </select>
+                                            {isCustomDuration && (
+                                              <div className="flex items-center gap-1.5 mt-1">
+                                                <input
+                                                  type="number"
+                                                  min="5"
+                                                  max="240"
+                                                  autoFocus
+                                                  placeholder="E.g., 35"
+                                                  aria-label={`Lecture length in minutes for ${std}`}
+                                                  value={currentDuration}
+                                                  onChange={(e) => updateField('lectureDuration', e.target.value)}
+                                                  className="w-full rounded-lg border border-[#2a5cac]/40 bg-white px-2 py-1 font-bold outline-none text-center"
+                                                />
+                                                <span className="text-[10px] text-[#5b6b7b] font-bold shrink-0">min</span>
+                                              </div>
+                                            )}
                                           </div>
                                         </div>
                                       </div>
