@@ -10,13 +10,7 @@
 // canonicalise() exists for anything that wants to send a person to the new address instead.
 
 import { LEGACY_TO_CANONICAL, mayOpen } from '../app/routes';
-
-const TAB_ALIASES = {
-  admin: { care: 'careDesk', 'attendance-ops': 'attendance', studio: 'studio' },
-  teacher: { care: 'careDesk', 'attendance-ops': 'attendanceDesk', support: 'inclusion', messages: 'familyDesk' },
-  parent: { care: 'wellbeing', earlyYears: 'nursery', 'attendance-ops': 'attendance', grievances: 'messages' },
-  student: { care: 'support', wellbeing: 'support', 'attendance-ops': 'attendance', assessments: 'quizzes' },
-};
+import { DEFAULT_TAB, canonicalTab, isTabOf } from '../app/dashboardTabs';
 
 const DASH_ROLES = ['admin', 'teacher', 'student', 'parent'];
 
@@ -33,16 +27,28 @@ export function resolveNotificationLink(link, role) {
   }
 
   const first = url.pathname.split('/').filter(Boolean)[0];
-  const dashRole = DASH_ROLES.includes(first) ? first : role;
+  const rest = url.pathname.split('/').filter(Boolean);
+
+  // Pages that are not a dashboard (for example /driver) are kept as written.
+  if (first && !DASH_ROLES.includes(first)) return { path: url.pathname, hash: url.hash, search: url.search };
+  if (rest.length > 1 && rest[1] !== 'dashboard') return { path: url.pathname, hash: url.hash, search: url.search };
+
+  // Whose dashboard the link names, and whose dashboard the reader can actually open. A link is
+  // written once for a notification that may go to several roles, so the two often differ: a
+  // decision on a leave request is sent to the family and to the staff member who asked for it,
+  // off one '{ parent, student, default }' link. Sending a teacher to /admin/dashboard is a dead
+  // end — the reader's own dashboard is the only honest destination.
+  const named = DASH_ROLES.includes(first) ? first : null;
+  const dashRole = role && DASH_ROLES.includes(role) ? role : named;
   if (!dashRole) return null;
 
   let tab = url.hash.replace(/^#\/?/, '') || url.searchParams.get('tab') || '';
-  tab = (TAB_ALIASES[dashRole] || {})[tab] || tab;
+  tab = canonicalTab(dashRole, tab);
 
-  // Pages that are not a dashboard (for example /driver) are kept as written.
-  const rest = url.pathname.split('/').filter(Boolean);
-  if (first && !DASH_ROLES.includes(first)) return { path: url.pathname, hash: url.hash, search: url.search };
-  if (rest.length > 1 && rest[1] !== 'dashboard') return { path: url.pathname, hash: url.hash, search: url.search };
+  // A tab the reader's dashboard does not have is dropped rather than written into the address:
+  // an unrecognised hash left them on whichever tab they happened to be on, so the notification
+  // looked as though clicking it had done nothing at all.
+  if (tab && !isTabOf(dashRole, tab)) tab = named && named !== dashRole ? DEFAULT_TAB[dashRole] || '' : '';
 
   return { path: `/${dashRole}/dashboard`, hash: tab ? `#/${tab}` : '', search: '' };
 }

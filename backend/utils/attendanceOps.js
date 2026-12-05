@@ -125,6 +125,10 @@ async function syncAlert({ schoolId, student, classId, date, record, marker, mar
   return a;
 }
 
+// Attendance notifications go to the office and to the class teacher at once, and a teacher
+// cannot open the admin dashboard — so every such link names a screen for each of them.
+const STAFF_ATTENDANCE_LINK = { admin: '/admin/dashboard#/attendance', teacher: '/teacher/dashboard#/attendanceDesk' };
+
 async function recipientsFor(schoolId, studentId) {
   return [{ id: studentId, role: 'student' }, ...(await N.parentsOf(schoolId, [studentId], 'viewAttendance'))];
 }
@@ -206,7 +210,7 @@ async function maybeOpenCase(schoolId, studentId) {
   const recipients = [...(await N.admins(schoolId)), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])];
   await N.notify({
     schoolId, recipients, type: 'attendance', title: `Follow-up case: ${stu?.name || 'a student'}`,
-    body: `${absences} absences in ${st.caseWindowDays} days. A supportive conversation with the family is the next step.`, link: '/admin/dashboard#/attendance-ops', key: `attcase:${c._id}`,
+    body: `${absences} absences in ${st.caseWindowDays} days. A supportive conversation with the family is the next step.`, link: STAFF_ATTENDANCE_LINK, key: `attcase:${c._id}`,
   });
   return c;
 }
@@ -230,7 +234,7 @@ const newSecret = () => crypto.randomBytes(24).toString('hex');
 const hashKey = (k) => crypto.createHash('sha256').update(String(k)).digest('hex');
 const newDeviceKey = () => `dk_${crypto.randomBytes(24).toString('base64url')}`;
 
-module.exports = {
+module.exports = { STAFF_ATTENDANCE_LINK,
   DEFAULTS, HHMM, oid, dayKey, toUTCDay, addDays, isDay, isSchoolDay, getSettings, clock, localDay,
   snapOf, logChange, kindFor, syncAlert, dispatchDue, notifyAlert, receiptsFor, recipientsFor,
   leaveCovering, leaveMap, maybeOpenCase, currentCode, codeValid, newSecret, hashKey, newDeviceKey,

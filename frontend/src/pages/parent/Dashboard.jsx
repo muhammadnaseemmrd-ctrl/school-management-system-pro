@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { canonicalTab } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import { Compass, Bell, CalendarDays, Home, Lock, AlertTriangle, ChevronRight, ChevronLeft, Wallet, Paperclip, Pin, ExternalLink, FileText, ClipboardList, MessageSquare, HeartPulse, ShieldCheck, Library, BusFront } from 'lucide-react';
 import { Toaster, toast } from 'react-hot-toast';
@@ -50,8 +51,10 @@ const ParentDashboard = () => {
   const [nursery, setNursery] = useState(false);
   useEffect(() => { apiClient.get('/early/family/children').then((r) => setNursery((r.data.children || []).length > 0)).catch(() => setNursery(false)); }, []);
   const TABS = useMemo(() => ALL_TABS.filter(([id]) => (id === 'fees' ? has('fees') : id === 'notices' ? has('notices') : id === 'messages' ? has('messages') : id === 'nursery' ? nursery : true)), [has, nursery]);
+  // Aliases applied, so a link written '#/care' or '#/earlyYears' finds the parent's own screen.
+  const hashTab = () => canonicalTab('parent', window.location.hash.replace('#/', ''));
   const [tab, setTab] = useState(() => {
-    const h = window.location.hash.replace('#/', '');
+    const h = hashTab();
     return h === 'nursery' || TABS.some(([id]) => id === h) ? h : 'home';
   });
   useScrollTop(tab);
@@ -67,6 +70,17 @@ const ParentDashboard = () => {
   const [pwd, setPwd] = useState({ old: '', next: '', confirm: '' });
 
   useEffect(() => { window.history.replaceState({ tab }, '', `${window.location.pathname}#/${tab}`); }, [tab]);
+
+  // Follow the hash while mounted, so a notification pointing at a tab of this same page moves
+  // the screen. Without it the address changed and the parent stayed where they were.
+  useEffect(() => {
+    const onHash = () => {
+      const h = hashTab();
+      if (h && h !== tab && (h === 'nursery' || TABS.some(([id]) => id === h))) setTab(h);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [tab, TABS]);
 
   const loadChildren = useCallback(async () => {
     try {

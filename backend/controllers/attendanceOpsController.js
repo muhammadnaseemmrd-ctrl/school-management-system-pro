@@ -176,7 +176,7 @@ exports.acknowledge = async (req, res) => {
     const a = await AttendanceAlert.findById(r.alertId);
     if (reply && a) {
       const stu = await Student.findById(a.studentId).select('name classId'); const cls = stu?.classId ? await Class.findById(stu.classId).select('classTeacherId') : null;
-      await N.notify({ schoolId: sid(req), type: 'attendance', title: `Family reply about ${stu?.name || 'a student'} (${a.date})`, body: reply, link: '/admin/dashboard#/attendance-ops', recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], key: `attreply:${r._id}` });
+      await N.notify({ schoolId: sid(req), type: 'attendance', title: `Family reply about ${stu?.name || 'a student'} (${a.date})`, body: reply, link: A.STAFF_ATTENDANCE_LINK, recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], key: `attreply:${r._id}` });
     }
     res.json({ receipt: r });
   } catch (e) { fail(res, e); }
@@ -201,7 +201,7 @@ exports.requestLeave = async (req, res) => {
       fromDate: b.fromDate, toDate: b.toDate, reason, evidenceUrl: str(b.evidenceUrl, 500), requestedBy: req.user.userId, requestedByRole: req.user.role,
     });
     const cls = stu.classId ? await Class.findById(stu.classId).select('classTeacherId') : null;
-    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Leave request: ${stu.name}`, body: `${b.kind}, ${b.fromDate} to ${b.toDate}`, link: '/admin/dashboard#/attendance-ops', recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], exclude: req.user.userId, key: `leavereq:${doc._id}` });
+    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Leave request: ${stu.name}`, body: `${b.kind}, ${b.fromDate} to ${b.toDate}`, link: A.STAFF_ATTENDANCE_LINK, recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], exclude: req.user.userId, key: `leavereq:${doc._id}` });
     await audit(req, { action: 'attendance.leave.request', entityType: 'StudentLeave', entityId: doc._id, schoolId: sid(req), detail: { student: stu._id, kind: b.kind, from: b.fromDate, to: b.toDate } });
     res.status(201).json({ leave: doc });
   } catch (e) { fail(res, e); }
@@ -246,7 +246,7 @@ exports.decideLeave = async (req, res) => {
     lv.appliedDays = applied; await lv.save();
     const stu2 = await Student.findById(lv.studentId).select('name');
     const to = [{ id: lv.requestedBy, role: lv.requestedByRole }, ...(await A.recipientsFor(sid(req), lv.studentId))];
-    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Leave ${lv.status.toLowerCase()}: ${stu2?.name || ''}`, body: `${lv.kind}, ${lv.fromDate} to ${lv.toDate}${note ? `. ${note}` : ''}`, link: { parent: '/parent/dashboard#/attendance', student: '/student/dashboard#/attendance', default: '/admin/dashboard#/attendance-ops' }, recipients: to, exclude: req.user.userId, key: `leavedec:${lv._id}` });
+    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Leave ${lv.status.toLowerCase()}: ${stu2?.name || ''}`, body: `${lv.kind}, ${lv.fromDate} to ${lv.toDate}${note ? `. ${note}` : ''}`, link: { parent: '/parent/dashboard#/attendance', student: '/student/dashboard#/attendance', ...A.STAFF_ATTENDANCE_LINK }, recipients: to, exclude: req.user.userId, key: `leavedec:${lv._id}` });
     await audit(req, { action: `attendance.leave.${decision}`, entityType: 'StudentLeave', entityId: lv._id, schoolId: sid(req), detail: { student: lv.studentId, appliedDays: applied } });
     res.json({ leave: lv, appliedDays: applied });
   } catch (e) { fail(res, e); }
@@ -276,7 +276,7 @@ exports.requestCorrection = async (req, res) => {
     const requested = { status: b.status, leftAt: b.status === 'HalfDay' && A.HHMM.test(String(b.leftAt || '')) ? b.leftAt : null, arrivedAt: b.status === 'Late' && A.HHMM.test(String(b.arrivedAt || '')) ? b.arrivedAt : null, remarks: str(b.remarks, 200) };
     const doc = await AttendanceCorrection.create({ schoolId: sid(req), studentId: stu._id, classId: stu.classId, date: b.date, original: A.snapOf(rec) || { status: 'Unmarked' }, requested, reason, requestedBy: req.user.userId, requestedByRole: req.user.role });
     const cls = stu.classId ? await Class.findById(stu.classId).select('classTeacherId') : null;
-    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Attendance correction asked: ${stu.name}`, body: `${b.date}: ${doc.original.status} to ${b.status}. ${reason}`, link: '/admin/dashboard#/attendance-ops', recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], exclude: req.user.userId, key: `attcorr:${doc._id}` });
+    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Attendance correction asked: ${stu.name}`, body: `${b.date}: ${doc.original.status} to ${b.status}. ${reason}`, link: A.STAFF_ATTENDANCE_LINK, recipients: [...(await N.admins(sid(req))), ...(cls?.classTeacherId ? [{ id: cls.classTeacherId, role: 'teacher' }] : [])], exclude: req.user.userId, key: `attcorr:${doc._id}` });
     await audit(req, { action: 'attendance.correction.request', entityType: 'AttendanceCorrection', entityId: doc._id, schoolId: sid(req), detail: { student: stu._id, date: b.date, to: b.status } });
     res.status(201).json({ correction: doc });
   } catch (e) { fail(res, e); }
@@ -314,7 +314,7 @@ exports.decideCorrection = async (req, res) => {
       await A.dispatchDue(sid(req));
     }
     await c.save();
-    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Attendance correction ${c.status.toLowerCase()}: ${stu?.name || ''}`, body: `${c.date}${note ? `. ${note}` : ''}`, link: { parent: '/parent/dashboard#/attendance', student: '/student/dashboard#/attendance', default: '/admin/dashboard#/attendance-ops' }, recipients: [{ id: c.requestedBy, role: c.requestedByRole }, ...(await A.recipientsFor(sid(req), c.studentId))], exclude: req.user.userId, key: `attcorrdec:${c._id}` });
+    await N.notify({ schoolId: sid(req), type: 'attendance', title: `Attendance correction ${c.status.toLowerCase()}: ${stu?.name || ''}`, body: `${c.date}${note ? `. ${note}` : ''}`, link: { parent: '/parent/dashboard#/attendance', student: '/student/dashboard#/attendance', ...A.STAFF_ATTENDANCE_LINK }, recipients: [{ id: c.requestedBy, role: c.requestedByRole }, ...(await A.recipientsFor(sid(req), c.studentId))], exclude: req.user.userId, key: `attcorrdec:${c._id}` });
     await audit(req, { action: `attendance.correction.${decision}`, entityType: 'AttendanceCorrection', entityId: c._id, schoolId: sid(req), detail: { student: c.studentId, date: c.date } });
     res.json({ correction: c });
   } catch (e) { fail(res, e); }

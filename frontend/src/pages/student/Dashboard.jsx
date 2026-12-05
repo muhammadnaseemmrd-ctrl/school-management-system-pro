@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { tabFromHash } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import SidebarNav from '../../components/SidebarNav';
 import GuideCenter from '../../components/guide/GuideCenter';
@@ -44,14 +45,9 @@ const StudentDashboard = () => {
   const [studentMarks, setStudentMarks] = useState([]);
   const [homeworkIssues, setHomeworkIssues] = useState({});
   const [uploadingHomeworkId, setUploadingHomeworkId] = useState(null);
-  const getTabFromHash = () => {
-    const hash = window.location.hash.replace('#/', '');
-    const validTabs = ['service', 'devices', 'dashboard', 'homework', 'attendance', 'notices', 'timetable', 'marks', 'fees', 'profile', 'grievances', 'security', 'desk', 'documents', 'quizzes', 'support', 'record', 'courses', 'library', 'bus', 'guide'];
-    if (hash && validTabs.includes(hash)) {
-      return hash;
-    }
-    return null;
-  };
+  // Read through the shared registry so a screen this role names differently — '#/care'
+  // meaning the care desk — is understood here too, not only when the bell is clicked.
+  const getTabFromHash = () => tabFromHash('student');
 
   const [activeSubTab, setActiveSubTab] = useState(() => {
     const tabFromHash = getTabFromHash();
@@ -85,14 +81,31 @@ const StudentDashboard = () => {
   useEffect(() => {
     const handlePopState = (e) => {
       if (inCanonicalTree) return;
-      const pageUrl = `${window.location.pathname}#/${activeSubTab}`;
-      // Replenish sentinel stack — push 5 entries back each time to keep the buffer deep
+      // Replenish sentinel stack — push 5 entries back each time to keep the buffer deep.
+      // The URL to hold is whatever the hash says now, not the tab this closure was built with:
+      // pinning the stale tab here undid any hash a notification had just set.
+      const fromHash = getTabFromHash();
+      if (fromHash && fromHash !== activeSubTab) setActiveSubTab(fromHash);
+      const tab = fromHash || activeSubTab;
+      const pageUrl = `${window.location.pathname}#/${tab}`;
       for (let i = 0; i < 5; i++) {
-        window.history.pushState({ tab: activeSubTab, sentinel: i }, '', pageUrl);
+        window.history.pushState({ tab, sentinel: i }, '', pageUrl);
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeSubTab]);
+
+  // A link to '#/<tab>' on the page we are already on is a same-document change: it remounts
+  // nothing, so without this the hash moved and the screen did not. Every notification that
+  // points at the dashboard the person is already looking at depended on it.
+  useEffect(() => {
+    const onHash = () => {
+      const tab = getTabFromHash();
+      if (tab && tab !== activeSubTab) setActiveSubTab(tab);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, [activeSubTab]);
   const [loading, setLoading] = useState(false);
   const [dashboardStats, setDashboardStats] = useState(null);

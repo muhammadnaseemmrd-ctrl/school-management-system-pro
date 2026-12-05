@@ -58,12 +58,23 @@ const NotificationBell = () => {
     if (!n.readAt) apiClient.put(`/notifications/${n._id}/read`).catch(() => {});
     setOpen(false);
     const target = resolveNotificationLink(n.link, role);
-    if (!target) return;
+    if (!target) {
+      toast(t('That notification does not have a screen to open.'));
+      return;
+    }
     const dest = `${target.path}${target.search}${target.hash}`;
-    const samePage = target.path === window.location.pathname;
-    window.location.href = dest;
-    // Same dashboard: only the #tab part changes, which the browser will not reload on its own.
-    if (samePage) window.location.reload();
+    // Already on this page, so only the #tab changes. This used to assign location.href and then
+    // call location.reload(), which raced: the reload could fire against the address as it was
+    // before the hash was applied, landing the person back on the tab they started on. The
+    // dashboards now follow 'hashchange', so setting the hash alone moves the screen — no reload,
+    // and nothing to lose the race to.
+    if (target.path === window.location.pathname) {
+      const hash = target.hash || '#/';
+      if (window.location.hash === hash) window.dispatchEvent(new Event('hashchange'));
+      else window.location.hash = hash;
+      return;
+    }
+    window.location.assign(dest);
   };
   const readAll = async () => { await apiClient.put('/notifications/read-all').catch(() => {}); setItems((l) => l.map((x) => ({ ...x, readAt: x.readAt || new Date() }))); setUnread(0); };
   const togglePush = async () => {

@@ -59,7 +59,9 @@ const notify = async ({ schoolId, recipients, title, body = '', link = '', type 
       list = list.filter((r) => !skip.has(String(r.id)));
       if (!list.length) return;
     }
-    const linkFor = (role) => (link && typeof link === 'object' ? link[role] || link.default || '' : link || '');
+    // One link may serve several roles, so it is shaped per recipient: see utils/notifyLink.
+    const { normalise } = require('./notifyLink');
+    const linkFor = (role) => normalise(link && typeof link === 'object' ? link[role] || link.default || '' : link || '', role);
     const docs = list.map((r) => ({ schoolId: oid(schoolId), userId: oid(r.id), userRole: r.role, type, title, body: String(body).slice(0, 300), link: linkFor(r.role), key }));
     await Notification.insertMany(docs, { ordered: false });
 

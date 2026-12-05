@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { ALL, RENDERS, BY_LINK, openableByLink } = require('./lib/dashboardTabs');
 const { resolve, canonicalise, routes, legacyToCanonical, mayOpen, screenFor, routeFor, trail } = require('./lib/resolveLink');
+const { normalise } = require('../utils/notifyLink');
 
 const ROOT = path.join(__dirname, '..');
 const SKIP_DIRS = new Set(['node_modules', 'test', '.git']);
@@ -261,4 +262,127 @@ module.exports = async ({ log }) => {
     }
   }
   log(unopenable === 0, 'and every one of them can be opened from a link');
+
+  /* ───────── pressing the notification has to move the screen, not just name a real address ─────────
+   *
+   * Everything above checks that the address a notification carries is a real one. That is not the
+   * same as the notification working, and the difference was a live bug: the fee-screenshot
+   * notification named '/admin/dashboard#/feesCenter', which is correct and passes every check
+   * above, and pressing it did nothing. Three reasons, none of them about the address:
+   *
+   *   1. The dashboards read location.hash once, when they mounted. A notification pointing at the
+   *      page you are already on is a same-document change, so nothing remounted and nothing read
+   *      the new hash.
+   *   2. The bell worked around that by assigning location.href and then calling location.reload().
+   *      Those race: the reload could fire against the address as it stood before the hash was
+   *      applied, putting the person back on the tab they started from.
+   *   3. The back-button trap rewrote the URL to `#/${activeTab}` on every popstate, reading the
+   *      tab from the closure it was built with — so it could pin the old tab back.
+   *
+   * So the checks below are about behaviour, not addresses.
+   */
+  log(true, '--- and pressing it moves the screen ---');
+
+  const FRONT = path.join(ROOT, '..', 'frontend', 'src');
+  const front = (p) => fs.readFileSync(path.join(FRONT, p), 'utf8');
+
+  for (const role of ['admin', 'teacher', 'student', 'parent']) {
+    const src = front(`pages/${role}/Dashboard.jsx`);
+    log(/addEventListener\('hashchange'/.test(src),
+      `the ${role} dashboard follows a hash change while it is open, so a link to its own page lands`);
+  }
+
+  // Comments stripped: the bell explains the old race in a comment, which is not the same as doing it.
+  const code = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const bell = code(front('components/NotificationBell.jsx'));
+  log(!/location\.reload\(\)/.test(bell), 'the bell does not race a reload against the address it has just set');
+  log(/addEventListener|dispatchEvent\(new Event\('hashchange'\)\)/.test(bell) || /location\.hash = /.test(bell),
+    'and it changes the hash, which the dashboards now listen for');
+
+  for (const role of ['admin', 'teacher', 'student']) {
+    const src = front(`pages/${role}/Dashboard.jsx`);
+    const trap = src.slice(src.indexOf('handlePopState'), src.indexOf('handlePopState') + 700);
+    log(/getTabFromHash\(\)/.test(trap),
+      `the ${role} back-button trap holds the tab the address names, not the one its closure was built with`);
+  }
+
+  // One registry, read by the dashboards and by the resolver. Two copies is how the drift started.
+  log(fs.existsSync(path.join(FRONT, 'app', 'dashboardTabs.js')), 'the tab lists and aliases live in one shared registry');
+  for (const role of ['admin', 'teacher', 'student']) {
+    log(!/const validTabs = \[/.test(front(`pages/${role}/Dashboard.jsx`)),
+      `the ${role} dashboard no longer keeps its own copy of the tab list`);
+  }
+
+  /* ───────── the shape a phone push can follow ─────────
+   *
+   * A Web Push notification has no resolver in front of it: the service worker calls
+   * client.navigate(url) on whatever was stored. So '#/care' resolved against the site root and
+   * dropped the person on the landing page. utils/notifyLink settles the shape per recipient.
+   */
+  log(true, '--- the stored shape works for a phone push too ---');
+  const shapes = [
+    ['#/care', 'teacher', '/teacher/dashboard#/care'],
+    ['#/wellbeing', 'parent', '/parent/dashboard#/wellbeing'],
+    ['#/brand', 'admin', '/admin/dashboard#/brand'],
+    ['#/inclusion', 'teacher', '/teacher/dashboard#/inclusion'],
+    ['/teacher#/registrar', 'teacher', '/teacher/dashboard#/registrar'],
+    ['/admin?tab=syncDesk', 'admin', '/admin/dashboard#/syncDesk'],
+    ['/admin/dashboard#/feesCenter', 'admin', '/admin/dashboard#/feesCenter'],
+    ['/parent/dashboard', 'parent', '/parent/dashboard'],
+    ['/app/library', 'teacher', '/app/library'],
+    ['/service/abcdef', 'parent', '/service/abcdef'],
+    ['/driver', 'admin', '/driver'],
+    ['https://elsewhere.test/x', 'admin', 'https://elsewhere.test/x'],
+  ];
+  for (const [link, role, want] of shapes) {
+    const got = normalise(link, role);
+    log(got === want, `"${link}" stored for a ${role} is "${got}"${got === want ? '' : `, expected "${want}"`}`);
+  }
+  let bareLeft = 0;
+  for (const f of found) for (const role of f.roles) {
+    if (!SCHOOL_ROLES.includes(role) || f.interpolated) continue;
+    if (normalise(f.link, role).startsWith('#')) { bareLeft++; log(false, `${f.file}:${f.line} "${f.link}" is still a bare hash for a ${role}, which a push resolves to the landing page`); }
+  }
+  log(bareLeft === 0, 'no stored link is left as a bare hash for a push to resolve against the site root');
+
+  /* ───────── a link naming someone else's dashboard is redirected, not followed ─────────
+   *
+   * One notification often goes to several roles off one link — a leave decision reaches the family
+   * and the staff member who asked for it. Sending a teacher to /admin/dashboard is a dead end.
+   */
+  log(true, '--- a link for another role is redirected to the reader\'s own screen ---');
+  const redirects = [
+    ['/admin/dashboard#/attendance-ops', 'teacher', '/teacher/dashboard', '#/attendanceDesk'],
+    ['/admin/dashboard#/finance', 'parent', '/parent/dashboard', '#/home'],
+    ['/admin/dashboard#/feesCenter', 'admin', '/admin/dashboard', '#/feesCenter'],
+    ['/parent/dashboard#/fees', 'student', '/student/dashboard', '#/fees'],
+  ];
+  for (const [link, role, wantPath, wantHash] of redirects) {
+    const r = resolve(normalise(link, role), role);
+    const ok = r && r.path === wantPath && r.hash === wantHash;
+    log(ok, `a ${role} reading "${link}" lands on ${wantPath}${wantHash}${ok ? '' : ` — got ${r ? r.path + r.hash : 'nothing'}`}`);
+  }
+  let crossed = 0;
+  for (const f of found) for (const role of f.roles) {
+    if (!SCHOOL_ROLES.includes(role) || f.interpolated) continue;
+    const r = resolve(normalise(f.link, role), role);
+    if (!r) continue;
+    const other = SCHOOL_ROLES.find((d) => d !== role && r.path.startsWith(`/${d}/`));
+    if (other) { crossed++; log(false, `${f.file}:${f.line} "${f.link}" sends a ${role} to the ${other} dashboard`); }
+  }
+  log(crossed === 0, 'no notification sends anyone into a dashboard that is not theirs');
+
+  // And the same has to hold for the link as it is STORED, not only as the bell resolves it. A
+  // phone push has no resolver in front of it, so a stored '/admin/dashboard#/...' handed to a
+  // teacher bounces them to their own default tab — the notification named a screen and opened a
+  // different one. That was real for five attendance notifications sent to the office and the
+  // class teacher at once; they now carry a screen for each.
+  let storedCross = 0;
+  for (const f of found) for (const role of f.roles) {
+    if (!SCHOOL_ROLES.includes(role) || f.interpolated) continue;
+    const stored = normalise(f.link, role);
+    const other = SCHOOL_ROLES.find((d) => d !== role && stored.startsWith(`/${d}/`));
+    if (other) { storedCross++; log(false, `${f.file}:${f.line} stores "${stored}" for a ${role}, which a push would open on the ${other} dashboard`); }
+  }
+  log(storedCross === 0, 'and no stored link would open the wrong dashboard when a phone push follows it');
 };
