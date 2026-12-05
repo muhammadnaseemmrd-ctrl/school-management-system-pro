@@ -52,6 +52,10 @@ export const ROUTES = [
   { path: '/app/library', roles: ['admin', 'teacher', 'student', 'parent'], title: 'Library' },
   { path: '/app/library/review', roles: ['admin', 'teacher'], parent: '/app/library',
     title: 'Library review' },
+  // ── mastery and the daily review (M10) ──────────────────────────────────────────────────────
+  { path: '/app/review', roles: ['student', 'teacher', 'admin'], title: 'Review' },
+  { path: '/app/mastery/:studentId', roles: ['teacher', 'admin', 'parent'], title: 'What has been shown' },
+
   { path: '/app/support/passports', roles: ['admin', 'teacher'], title: 'How to talk with' },
   { path: '/app/support/delivered', roles: ['admin', 'teacher'], title: 'Support delivered' },
   { path: '/app/lessons', roles: ['admin', 'teacher'], title: 'Lesson plans' },

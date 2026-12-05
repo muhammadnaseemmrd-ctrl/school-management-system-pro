@@ -149,6 +149,8 @@ app.use('/api/curriculum-map', require('./routes/curriculumMapRoutes'));
 app.use('/api/content', require('./routes/contentRoutes'));
 app.use('/api/lessons', require('./routes/lessonRoutes'));
 app.use('/api/support-services', require('./routes/supportServicesRoutes'));
+app.use('/api/adv-finance', require('./routes/advFinanceRoutes'));
+app.use('/api/mastery', require('./routes/masteryRoutes'));
 app.use('/api/assess', require('./routes/assessRoutes'));
 app.use('/api/omr', require('./routes/omrRoutes'));
 app.use('/api/early', require('./routes/earlyRoutes'));

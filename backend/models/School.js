@@ -68,6 +68,29 @@ const schoolSchema = new mongoose.Schema(
       easypaisa: { type: String, default: '' },
       instructions: { type: String, default: '' },
     },
+    // Bank details as they were, not as they are.
+    //
+    // A challan reissued in March must show the account the money was meant to go to in September,
+    // or a parent pays into an account the school has closed and the receipt cannot be matched to
+    // anything. So a change to paymentInfo files the old details here with the day the new ones
+    // took effect, and a document resolves its bank details for its own issue date.
+    paymentInfoHistory: {
+      type: [new mongoose.Schema({
+        effectiveFrom: { type: String, default: '' },   // YYYY-MM-DD, when THESE details started
+        effectiveTo: { type: String, default: '' },     // the day the next ones took over
+        bankName: { type: String, default: '' },
+        bankLogo: { type: String, default: '' },
+        branch: { type: String, default: '' },
+        accountTitle: { type: String, default: '' },
+        accountNumber: { type: String, default: '' },
+        iban: { type: String, default: '' },
+        changedByName: { type: String, default: '' },
+        reason: { type: String, default: '' },
+      }, { _id: false })],
+      default: [],
+    },
+    // When the details now in paymentInfo took effect. Set when they are changed.
+    paymentInfoFrom: { type: String, default: '' },
     // Offer the platform owner applied to this school
     offerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Offer', default: null },
     principalName: String,

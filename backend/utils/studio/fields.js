@@ -42,11 +42,21 @@ const GROUPS = {
     'invoice.bankName': { label: 'Bank name', sample: 'Meezan Bank' },
     'invoice.bankAccount': { label: 'Account number or IBAN', sample: 'PK36 MEZN 0001 2345 6789' },
     'invoice.bankTitle': { label: 'Account title', sample: 'Demo Public School' },
+    // The amount in words is the part of a challan that cannot be altered with a pen, which is
+    // why every bank here asks for it.
+    'invoice.amountWords': { label: 'Amount in words (English)', sample: 'Rupees one lakh eighty-five thousand only', multiline: true },
+    'invoice.amountWordsUr': { label: 'Amount in words (Urdu)', sample: 'روپے ایک لاکھ پچاسی ہزار فقط', multiline: true },
+    'invoice.amountGrouped': { label: 'Amount, grouped as read here', sample: '1,85,000' },
+    'invoice.copyLabel': { label: 'Which copy this is', sample: 'Bank copy' },
+    'invoice.payRef': { label: 'Reference to type if the scanner fails', sample: 'DEMO01-INV-000912-4' },
   },
   payment: {
     'payment.receiptNo': { label: 'Receipt number', sample: 'RC-2026-0911' }, 'payment.amount': { label: 'Amount (PKR)', sample: '18,500' },
     'payment.method': { label: 'Method', sample: 'Bank transfer' }, 'payment.date': { label: 'Paid on', sample: '08 Dec 2026' },
     'payment.cashier': { label: 'Received by', sample: 'Front office' },
+    'payment.amountWords': { label: 'Amount in words (English)', sample: 'Rupees eighteen thousand five hundred only', multiline: true },
+    'payment.amountWordsUr': { label: 'Amount in words (Urdu)', sample: 'روپے اٹھارہ ہزار پانچ سو فقط', multiline: true },
+    'payment.amountGrouped': { label: 'Amount, grouped as read here', sample: '18,500' },
   },
   transcript: {
     'transcript.term': { label: 'Term or exam', sample: 'Annual Exam 2026' }, 'transcript.rows': { label: 'Subject table', type: 'rows', sample: [['English', '88', '100', 'A'], ['Mathematics', '92', '100', 'A+'], ['Science', '79', '100', 'B+']] },

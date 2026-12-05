@@ -12,6 +12,7 @@ router.get('/settings', c.getSettings);
 router.put('/settings', c.putSettings);
 router.post('/invoices/generate', c.generate);
 router.post('/late-fees/run', c.runLateFees);
+router.get('/by-reference', c.byReference);   // the typed reference from a challan, when the scanner fails
 router.get('/invoices', c.listInvoices);
 router.get('/invoices/:id', c.getInvoice);
 router.get('/invoices/:id/challan', c.challan);

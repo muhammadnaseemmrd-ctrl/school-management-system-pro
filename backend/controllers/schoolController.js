@@ -205,7 +205,7 @@ exports.updateSchool = async (req, res) => {
     }
 
     // Admins may only edit profile fields – never plan, limits, status or ownership
-    const allowed = ['name', 'nameUr', 'institutionType', 'phone', 'address', 'logo', 'website', 'principalName', 'principalEmail', 'motto', 'academicYear', 'paymentInfo', 'timezone'];
+    const allowed = ['name', 'nameUr', 'institutionType', 'phone', 'address', 'logo', 'website', 'principalName', 'principalEmail', 'motto', 'academicYear', 'paymentInfo', 'paymentInfoHistory', 'paymentInfoFrom', 'timezone'];
     if (req.body.timezone !== undefined) {
       try { new Intl.DateTimeFormat('en', { timeZone: req.body.timezone }); } catch (e) { return res.status(400).json({ message: 'Invalid time zone (use a name like Asia/Karachi)' }); }
     }
@@ -227,6 +227,30 @@ exports.updateSchool = async (req, res) => {
       // the bank's mark is a link to an uploaded image, so it gets the room a URL needs
       pi.bankLogo = String(req.body.paymentInfo.bankLogo || '').slice(0, 2000);
       req.body.paymentInfo = pi;
+
+      // Changing the bank details files the old ones with the day the new ones take effect, so a
+      // challan reissued later still names the account its money was meant to go to. Without this
+      // a parent pays into an account the school has closed, and nobody can match the receipt.
+      const current = await School.findById(req.params.id).select('paymentInfo paymentInfoFrom paymentInfoHistory code');
+      const cur = current?.paymentInfo || {};
+      const banky = ['bankName', 'branch', 'accountTitle', 'accountNumber', 'iban'];
+      const changed = banky.some((k) => String(cur[k] || '') !== String(pi[k] || ''));
+      if (changed && banky.some((k) => cur[k])) {
+        const SD = require('../utils/schoolDay');
+        const from = await SD.today(req.params.id);
+        const history = [...(current.paymentInfoHistory || [])];
+        // The details being replaced held good from when they started until today.
+        history.push({
+          effectiveFrom: current.paymentInfoFrom || '',
+          effectiveTo: from,
+          bankName: cur.bankName || '', bankLogo: cur.bankLogo || '', branch: cur.branch || '',
+          accountTitle: cur.accountTitle || '', accountNumber: cur.accountNumber || '', iban: cur.iban || '',
+          changedByName: req.actorName || '',
+          reason: String(req.body.bankChangeReason || '').slice(0, 500),
+        });
+        req.body.paymentInfoHistory = history.slice(-40);
+        req.body.paymentInfoFrom = from;
+      }
     }
     const patch = {};
     allowed.forEach((k) => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });

@@ -105,11 +105,54 @@ async function schoolValues(schoolId, freeze) {
   const logo = await pictureRef(schoolId, s?.logo, freeze);
   return { school: s, v: { 'school.name': s?.name || '', 'school.address': s?.address || '', 'school.phone': s?.phone || '', 'school.email': s?.email || '', 'school.motto': s?.motto || '', 'school.logo': logo } };
 }
-const bankText = (s) => { const p = s?.paymentInfo || {}; return [p.bankName && `${p.bankName}${p.accountNumber ? ' · ' + p.accountNumber : ''}`, p.accountTitle && `Title: ${p.accountTitle}`, p.iban && `IBAN: ${p.iban}`, p.jazzcash && `JazzCash: ${p.jazzcash}`, p.easypaisa && `Easypaisa: ${p.easypaisa}`, p.instructions].filter(Boolean).join('\n'); };
+const bankText = (s, onKey) => { const p = bankOn(s, onKey); return [p.bankName && `${p.bankName}${p.accountNumber ? ' · ' + p.accountNumber : ''}`, p.accountTitle && `Title: ${p.accountTitle}`, p.iban && `IBAN: ${p.iban}`, p.jazzcash && `JazzCash: ${p.jazzcash}`, p.easypaisa && `Easypaisa: ${p.easypaisa}`, p.instructions].filter(Boolean).join('\n'); };
 
 // The bank's own details, split out so a template can lay them out properly instead of printing one grey block.
-const bankBits = (s) => {
-  const p = s?.paymentInfo || {};
+// The bank details in force on a given day, not the ones in force now.
+//
+// A challan reissued months later must name the account the money was meant to go to when it was
+// issued. Paying into an account the school has since closed is not a paperwork problem for the
+// school — it is a parent's money sitting somewhere nobody can reconcile.
+// A challan is printed in parts, each going somewhere different. The label is what stops three
+// identical sheets ending up in the same drawer.
+const COPY_LABEL = {
+  bank: 'Bank copy', school: 'School copy', student: 'Student copy', office: 'Office copy',
+};
+
+const AW = require('./amountWords');
+const PayRef = require('./payRef');
+
+// The day part of a timestamp, for choosing which bank details were in force.
+const dayOf = (at) => {
+  if (!at) return '';
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+};
+
+// The amount in words, in both languages. On a challan this is the line a bank clerk reads when
+// the figures look as though they have been altered, so it is filled wherever an amount is.
+const wordBits = (prefix, amount) => {
+  const w = AW.inWords(amount);
+  return {
+    [`${prefix}.amountWords`]: w.en,
+    [`${prefix}.amountWordsUr`]: w.ur,
+    [`${prefix}.amountGrouped`]: w.figures,
+  };
+};
+
+const bankOn = (s, onKey) => {
+  const now = s?.paymentInfo || {};
+  if (!onKey) return now;
+  const from = s?.paymentInfoFrom || '';
+  if (!from || onKey >= from) return now;
+  const past = (s?.paymentInfoHistory || [])
+    .filter((h) => (!h.effectiveFrom || onKey >= h.effectiveFrom) && (!h.effectiveTo || onKey < h.effectiveTo))
+    .sort((a, b) => String(b.effectiveFrom || '').localeCompare(String(a.effectiveFrom || '')));
+  return past[0] || now;
+};
+
+const bankBits = (s, onKey) => {
+  const p = bankOn(s, onKey);
   return {
     'invoice.bankLogo': p.bankLogo || '',
     'invoice.bankName': [p.bankName, p.branch].filter(Boolean).join(' — '),
@@ -171,14 +214,14 @@ async function resolveValues({ schoolId, family, subjectType, subjectId, custom 
     const inv = await FeeInvoice.findOne({ _id: oid(subjectId), schoolId: sid }); if (!inv) return { error: 'Invoice not found.' };
     const st = await Student.findOne({ _id: inv.studentId, schoolId: sid }); if (!st) return { error: 'Student not found.' };
     Object.assign(out, await studentValues(schoolId, st, freeze)); name = out['student.name']; studentId = st._id;
-    Object.assign(out, { 'invoice.number': inv.number, 'invoice.challanCode': inv.challanCode, 'invoice.period': inv.period || '', 'invoice.dueDate': fmtDate(inv.dueDate), 'invoice.total': money(inv.total), 'invoice.paid': money(inv.paid), 'invoice.balance': money(Fin.balanceOf(inv)), 'invoice.status': inv.status, 'invoice.lines': (inv.lines || []).map((l) => `${l.title}   ${money(l.net)}`).join('\n'), 'invoice.bankDetails': bankText(school), ...bankBits(school) });
+    Object.assign(out, { 'invoice.number': inv.number, 'invoice.challanCode': inv.challanCode, 'invoice.period': inv.period || '', 'invoice.dueDate': fmtDate(inv.dueDate), 'invoice.total': money(inv.total), 'invoice.paid': money(inv.paid), 'invoice.balance': money(Fin.balanceOf(inv)), 'invoice.status': inv.status, 'invoice.lines': (inv.lines || []).map((l) => `${l.title}   ${money(l.net)}`).join('\n'), 'invoice.bankDetails': bankText(school, dayOf(inv.issuedAt || inv.createdAt)), ...bankBits(school, dayOf(inv.issuedAt || inv.createdAt)), ...wordBits('invoice', Fin.balanceOf(inv) || inv.total), 'invoice.payRef': PayRef.make(school?.code, inv.challanCode || inv.number), 'invoice.copyLabel': COPY_LABEL[custom?.copy] || '' });
   } else if (subjectType === 'payment') {
     const pay = await FeePayment.findOne({ _id: oid(subjectId), schoolId: sid }); if (!pay) return { error: 'Payment not found.' };
     if (pay.status !== 'Confirmed') return { error: 'A receipt is only made for a confirmed payment.' };
     const st = await Student.findOne({ _id: pay.studentId, schoolId: sid }); if (!st) return { error: 'Student not found.' };
     Object.assign(out, await studentValues(schoolId, st, freeze)); name = out['student.name']; studentId = st._id;
     const METHOD = { cash: 'Cash', bank: 'Bank transfer', jazzcash: 'JazzCash', easypaisa: 'Easypaisa', cheque: 'Cheque', other: 'Other' };
-    Object.assign(out, { 'payment.receiptNo': pay.receiptNo || '', 'payment.amount': money(pay.amount), 'payment.method': METHOD[pay.method] || pay.method, 'payment.date': fmtDate(pay.receivedAt), 'payment.cashier': pay.confirmedByName || pay.createdByName || 'School office', 'invoice.lines': (pay.allocations || []).map((a) => `${a.invoiceNumber}   ${money(a.amount)}`).join('\n') || 'Fee payment', 'invoice.total': money(pay.amount), 'invoice.bankDetails': '', ...bankBits(school) });
+    Object.assign(out, { 'payment.receiptNo': pay.receiptNo || '', 'payment.amount': money(pay.amount), 'payment.method': METHOD[pay.method] || pay.method, 'payment.date': fmtDate(pay.receivedAt), 'payment.cashier': pay.confirmedByName || pay.createdByName || 'School office', 'invoice.lines': (pay.allocations || []).map((a) => `${a.invoiceNumber}   ${money(a.amount)}`).join('\n') || 'Fee payment', 'invoice.total': money(pay.amount), 'invoice.bankDetails': '', ...bankBits(school, dayOf(pay.receivedAt)), ...wordBits('payment', pay.amount) });
   } else { type = 'custom'; name = c.holderName || c.recipient || ''; }
   const title = family === 'certificate' ? (c.title || '') : '';
   return { values: out, subjectName: name, subjectType: type, title, studentId };

@@ -552,3 +552,40 @@ exports.reconcile = async (req, res) => {
     res.json({ ok: problems.length === 0, checked: { invoices: invs.length, payments: pays.length }, problems });
   } catch (e) { fail(res, e); }
 };
+
+// Finding an invoice from the reference printed on the challan, when the scanner will not read it.
+//
+// This is the whole point of printing a typed reference beside the QR code: a parent is at a bank
+// window with a document the scanner refuses, and the alternative to this endpoint is sending them
+// home. The check digit is verified first, so a mishead figure is caught at the counter rather than
+// three days later when nobody can match the payment to anything.
+exports.byReference = async (req, res) => {
+  try {
+    const PayRef = require('../utils/studio/payRef');
+    const typed = String(req.query.ref || '').trim();
+    const check = PayRef.verify(typed);
+    if (!check.ok) return res.status(400).json({ message: check.why, code: 'BAD_REFERENCE' });
+
+    const school = await School.findById(req.user.schoolId).select('code');
+    // The body is <school code>-<document number>; the number is everything after the first dash.
+    const body = check.reference.replace(/-\d$/, '');
+    const firstDash = body.indexOf('-');
+    const code = firstDash < 0 ? '' : body.slice(0, firstDash);
+    const number = firstDash < 0 ? body : body.slice(firstDash + 1);
+    if (code && school?.code && code.toUpperCase() !== String(school.code).toUpperCase()) {
+      return res.status(404).json({ message: 'That reference belongs to another school.' });
+    }
+
+    const inv = await Invoice.findOne({ schoolId: req.user.schoolId, $or: [{ challanCode: number }, { number }] });
+    if (!inv) return res.status(404).json({ message: 'The reference checks out, but no challan with that number exists here.' });
+    const student = await Student.findOne({ _id: inv.studentId, schoolId: req.user.schoolId }).select('fullName name admissionNumber');
+    res.json({
+      reference: check.reference,
+      invoice: {
+        _id: inv._id, number: inv.number, challanCode: inv.challanCode, period: inv.period,
+        dueDate: inv.dueDate, total: inv.total, paid: inv.paid, balance: F.balanceOf(inv), status: inv.status,
+      },
+      student: student ? { _id: student._id, name: student.fullName || student.name, admissionNumber: student.admissionNumber } : null,
+    });
+  } catch (e) { fail(res, e); }
+};
