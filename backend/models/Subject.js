@@ -34,8 +34,16 @@ const subjectSchema = new mongoose.Schema(
       {
         standard: { type: String, required: true },
         weeklyLectures: { type: Number, default: 5 },
-        lectureDuration: { type: String, default: '60', enum: ['30', '45', '60'] },
-        totalPortionLectures: { type: Number, default: 40 },
+        // Minutes, as a string. Not an enum: schools run 35 and 40 minute periods, and the
+        // three-value list silently rejected anything else. Any whole number of minutes from
+        // 5 to 240 is accepted; the timetable generator reads the school's own timing settings
+        // for the actual period length, so this is the subject's own note of what it needs.
+        lectureDuration: {
+          type: String, default: '60',
+          validate: { validator: (v) => v === undefined || v === null || v === '' || (/^\d{1,3}$/.test(String(v)) && Number(v) >= 5 && Number(v) <= 240), message: 'A lecture length must be a whole number of minutes between 5 and 240.' },
+        },
+        // Optional: left blank, the timetable generator falls back to 40 lectures a year.
+        totalPortionLectures: { type: Number, default: null },
         weightage: { type: Number, default: 1 }
       }
     ],

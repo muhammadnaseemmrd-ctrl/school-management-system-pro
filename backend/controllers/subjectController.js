@@ -53,6 +53,33 @@ exports.getSubjectById = async (req, res) => {
   }
 };
 
+// The per-standard rows arrive from a form, so the numbers come through as strings and a field the
+// admin left alone comes through as ''. Total yearly lectures is optional — blank is stored as
+// null and the timetable generator falls back to its own default — and the lecture length is any
+// whole number of minutes, not one of three fixed choices.
+const cleanLectureRows = (rows) => {
+  if (!Array.isArray(rows)) return rows;
+  const num = (v, lo, hi) => {
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
+  };
+  return rows
+    .filter((r) => r && r.standard !== undefined && r.standard !== null && String(r.standard).trim() !== '')
+    .map((r) => {
+      const total = num(r.totalPortionLectures, 1, 1000);
+      const mins = num(r.lectureDuration, 5, 240);
+      return {
+        standard: String(r.standard).trim(),
+        // Weekly lectures follow the yearly total over a 30 week year when one was given.
+        weeklyLectures: num(r.weeklyLectures, 1, 60) || (total ? Math.max(1, Math.ceil(total / 30)) : 2),
+        lectureDuration: mins === null ? '60' : String(mins),
+        totalPortionLectures: total,
+        weightage: num(r.weightage, 1, 10) || 1,
+      };
+    });
+};
+
 // Create Subject
 exports.createSubject = async (req, res) => {
   try {
@@ -75,7 +102,7 @@ exports.createSubject = async (req, res) => {
       maxMarks,
       minMarks,
       standard,
-      lecturesPerStandard,
+      lecturesPerStandard: cleanLectureRows(lecturesPerStandard),
       defaultWeeklyLectures,
       weightage,
     });
@@ -97,7 +124,9 @@ exports.updateSubject = async (req, res) => {
         _id: req.params.id,
         schoolId: req.user.schoolId,
       },
-      req.body,
+      req.body.lecturesPerStandard === undefined
+        ? req.body
+        : { ...req.body, lecturesPerStandard: cleanLectureRows(req.body.lecturesPerStandard) },
       { new: true, runValidators: true }
     ).populate('assignedTeachers');
 
