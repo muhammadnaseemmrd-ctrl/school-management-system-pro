@@ -64,6 +64,9 @@ const AdminDashboard = () => {
   const inst = useInstitution();   // a school, a college, a university, an academy or an institute
   // cards, certificates and report cards for one person, opened from their own row
   const [docsFor, setDocsFor] = useState(null);
+  // The Teachers screen has its own search box: the shared one carries between tabs, and a
+  // query typed while looking at students should not quietly hide half the staff.
+  const [teacherSearch, setTeacherSearch] = useState('');
   const { has } = usePlan();
   const [pendingProofs, setPendingProofs] = useState(0);
   // Read through the shared registry so a screen this role names differently — '#/care'
@@ -1973,6 +1976,18 @@ const AdminDashboard = () => {
                   <ImportPanel module="teachers" title="Teachers" onDone={() => fetchData()} />
                 </div>
 
+                <div className="relative max-w-md">
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b6b7b]" />
+                  <input
+                    type="search"
+                    aria-label="Search teachers"
+                    placeholder="Search by name, email, phone, employee ID or department"
+                    value={teacherSearch}
+                    onChange={(e) => setTeacherSearch(e.target.value)}
+                    className="w-full rounded-xl border border-[#e3e7e7] bg-[#ffffff] ps-9 pe-3 py-2.5 text-sm outline-none focus:border-[#2a5cac]"
+                  />
+                </div>
+
                 {(() => {
                   // Which standard a teacher belongs to, read from the fields the Teacher model
                   // actually has. An earlier version of this screen filtered on `assignedSubjects`
@@ -2011,6 +2026,12 @@ const AdminDashboard = () => {
                       && (classesOfTeacher(t).some(id => clsIds.includes(id)) || !classesOfTeacher(t).length);
                   };
 
+                  // One filtered list, used by every section below, so a search narrows the whole
+                  // screen — the standards, their subjects and the unassigned — rather than one part.
+                  const q = teacherSearch.trim().toLowerCase();
+                  const shown = !q ? teachers : teachers.filter((t) => [t.name, t.email, t.phone, t.employeeId, t.department]
+                    .some((f) => String(f || '').toLowerCase().includes(q)));
+
                   // All unique standards that have at least a class or a subject
                   const allStds = [...new Set([
                     ...classes.map(c => c.standard),
@@ -2028,7 +2049,17 @@ const AdminDashboard = () => {
 
                   // A teacher who matches no standard at all would otherwise appear nowhere on this
                   // screen, which is how a newly added teacher came to look as though they had not saved.
-                  const homeless = teachers.filter(t => !allStds.some(std => inStandard(t, std)));
+                  const homeless = shown.filter(t => !allStds.some(std => inStandard(t, std)));
+
+                  if (q && shown.length === 0) {
+                    return (
+                      <div className="text-center py-16 text-[#5b6b7b]">
+                        <Users className="h-12 w-12 mx-auto mb-3 opacity-25" />
+                        <p className="font-bold text-base">No teacher matches “{teacherSearch.trim()}”.</p>
+                        <button type="button" onClick={() => setTeacherSearch('')} className="mt-3 text-xs font-bold text-[#2a5cac] hover:underline">Clear the search</button>
+                      </div>
+                    );
+                  }
 
                   return (
                     <div className="space-y-6">
@@ -2055,7 +2086,7 @@ const AdminDashboard = () => {
                                 </div>
                                 <div className="flex gap-1 shrink-0">
                                   <button onClick={() => handleOpenEditTeacher(teacher)} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Edit Teacher"><Edit className="h-3.5 w-3.5" /></button>
-                                  <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Staff badge and letters"><FileText className="h-3.5 w-3.5" /></button>
+                                  <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Badge, certificates and letters"><FileText className="h-3.5 w-3.5" /></button>
                                   <button onClick={() => handleDeleteTeacher(teacher._id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Delete Teacher"><Trash2 className="h-3.5 w-3.5" /></button>
                                 </div>
                               </div>
@@ -2070,7 +2101,7 @@ const AdminDashboard = () => {
                         );
 
                         return (() => {
-                          const isOpen = expandedStds.has(std);
+                          const isOpen = expandedStds.has(std) || (!!q && shown.some(t => inStandard(t, std)));
                           const toggleStd = () => setExpandedStds(prev => {
                             const next = new Set(prev);
                             next.has(std) ? next.delete(std) : next.add(std);
@@ -2081,8 +2112,13 @@ const AdminDashboard = () => {
                           // Everyone who belongs to this standard, by subject, by class or by named
                           // standard — not subject assignments alone, or a class teacher reads as zero.
                           const totalTeachers = new Set(
-                            teachers.filter(t => inStandard(t, std)).map(t => t._id)
+                            shown.filter(t => inStandard(t, std)).map(t => t._id)
                           ).size;
+
+                          // A search should show its results, not leave them folded away behind a
+                          // header. While one is typed, a standard with a match opens itself and a
+                          // standard with none is left out.
+                          if (q && totalTeachers === 0) return null;
 
                           return (
                             <div key={std} className="rounded-3xl border border-[#e3e7e7] bg-[#ffffff] shadow-sm overflow-hidden">
@@ -2128,7 +2164,7 @@ const AdminDashboard = () => {
                                     <p className="text-xs text-[#5b6b7b] italic text-center py-4">No subjects assigned to this standard yet.</p>
                                   ) : (
                                     stdSubjects.map(sub => {
-                                      const subTeachers = teachers.filter(t => teachesSubject(t, sub, std));
+                                      const subTeachers = shown.filter(t => teachesSubject(t, sub, std));
                                       return (
                                         <div key={sub._id} className="rounded-2xl border border-[#e3e7e7]/70 bg-white p-4 space-y-3">
                                           {/* Subject row */}
@@ -2161,6 +2197,9 @@ const AdminDashboard = () => {
                                                     <button onClick={() => handleOpenEditTeacher(teacher)} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Edit Teacher">
                                                       <Edit className="h-3.5 w-3.5" />
                                                     </button>
+                                                    <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Badge, certificates and letters">
+                                                      <FileText className="h-3.5 w-3.5" />
+                                                    </button>
                                                     <button onClick={() => handleDeleteTeacher(teacher._id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Delete Teacher">
                                                       <Trash2 className="h-3.5 w-3.5" />
                                                     </button>
@@ -2178,7 +2217,7 @@ const AdminDashboard = () => {
                                   {(() => {
                                     // In this standard, but under none of its subjects: a class teacher,
                                     // or someone given the class without a subject yet.
-                                    const unassigned = teachers.filter(t =>
+                                    const unassigned = shown.filter(t =>
                                       inStandard(t, std) && !stdSubjects.some(sub => teachesSubject(t, sub, std))
                                     );
                                     if (unassigned.length === 0) return null;
@@ -2199,7 +2238,7 @@ const AdminDashboard = () => {
                                               </div>
                                               <div className="flex gap-1 shrink-0">
                                                 <button onClick={() => handleOpenEditTeacher(teacher)} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Edit"><Edit className="h-3.5 w-3.5" /></button>
-                                                <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Staff badge and letters"><FileText className="h-3.5 w-3.5" /></button>
+                                                <button type="button" onClick={() => setDocsFor({ kind: 'teacher', id: teacher._id, name: teacher.name })} className="p-1.5 text-[#2a5cac] hover:bg-[#2a5cac]/10 rounded-lg transition" title="Badge, certificates and letters"><FileText className="h-3.5 w-3.5" /></button>
                                                 <button onClick={() => handleDeleteTeacher(teacher._id)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
                                               </div>
                                             </div>
