@@ -262,6 +262,28 @@ function receiptRoll() {
   return { paper: paper('Receipt', 'portrait', 0, 3), sides: [{ key: 'front', background: '#FFFFFF', layers }] };
 }
 
+// A letter to a member of staff: an appointment letter, an experience letter, anything the office
+// writes to someone who works there. The same sheet as the official letter, but it names the
+// member of staff rather than leaving the office to type the name in by hand.
+function staffLetter() {
+  const L = mk();
+  const layers = [
+    L.rect('Header band', -3, -3, 216, 28, 'theme.primary', { bleed: true }),
+    L.field('School logo', 12, 6, 16, 16, 'school.logo', { fit: 'contain' }),
+    L.text('School name', 32, 6, 160, 9, '{{school.name}}', { size: 18, bold: true, color: WHITE }),
+    L.text('Contact line', 32, 15, 160, 6, '{{school.address}}  ·  {{school.phone}}  ·  {{school.email}}', { size: 9, color: WHITE }),
+    L.line('Header rule', 12, 29, 186, 'theme.accent', 0.8),
+    L.text('Date', 140, 36, 58, 6, '{{custom.date}}', { size: 10, align: 'right' }),
+    L.text('Recipient', 12, 44, 120, 6, '{{staff.name}}', { size: 11, bold: true }),
+    L.text('Designation', 12, 50, 120, 6, '{{staff.designation}}  ·  {{staff.employeeId}}', { size: 10 }),
+    L.text('Subject', 12, 60, 186, 7, 'Subject: {{custom.subject}}', { size: 12, bold: true }),
+    L.text('Body', 12, 70, 186, 144, '{{custom.body}}', { size: 11, valign: 'top', fit: 'wrap', lineHeight: 1.5 }),
+    L.line('Signature line', 12, 245, 55), L.text('Signatory', 12, 246, 90, 10, '{{custom.signatory}}\n{{custom.signatoryTitle}}', { size: 10, valign: 'top', fit: 'wrap' }),
+    ...foot(L),
+  ];
+  return { paper: paper('A4', 'portrait', 3, 6), sides: [{ key: 'front', background: 'theme.paper', layers }] };
+}
+
 function letterhead(withBody = true) {
   const L = mk();
   const layers = [
@@ -281,6 +303,15 @@ function letterhead(withBody = true) {
   ];
   return { paper: paper('A4', 'portrait', 3, 6), sides: [{ key: 'front', background: 'theme.paper', layers }] };
 }
+
+// The same certificate, made out to a member of staff. A school thanks its teachers as well as
+// its pupils, and until these existed the only document a teacher could be given was a badge:
+// every certificate original names {{student.name}}, so none of them could be filled in for one.
+const STAFF_CERTS = {
+  appreciation: ['Certificate of Appreciation (staff)', 'تعریفی سرٹیفکیٹ (عملہ)', 'In grateful appreciation of\n{{staff.name}}\n{{staff.designation}}\n{{custom.citation}}'],
+  completion: ['Certificate of Service', 'سروس سرٹیفکیٹ', 'This is to certify that {{staff.name}}, {{staff.designation}}{{staff.department}}, has served this school faithfully.\n{{custom.citation}}'],
+  merit: ['Staff Award', 'عملہ ایوارڈ', 'Proudly awarded to\n{{staff.name}}\n{{staff.designation}}\n{{custom.citation}}'],
+};
 
 const CERTS = {
   completion: ['Certificate of Completion', 'تکمیل کا سرٹیفکیٹ', 'This is to certify that\n{{student.name}}\n{{custom.citation}}'],
@@ -305,7 +336,9 @@ function buildBase() {
     { key: 'fee-receipt-a4', name: 'Fee receipt (A4)', family: 'receipt', paper: 'A4', description: 'Full-page receipt with the school and bank marks, the amount received in a box, and a verification QR.', layout: bill('FEE RECEIPT', '\u0641\u06cc\u0633 \u06a9\u06cc \u0631\u0633\u06cc\u062f', true) },
     { key: 'fee-receipt-roll', name: 'Fee receipt (80 mm roll)', family: 'receipt', paper: 'Receipt', description: 'Black and white receipt for a thermal printer.', layout: receiptRoll() },
     { key: 'letterhead', name: 'Letterhead', family: 'letterhead', paper: 'A4', description: 'School letterhead with a body for short letters.', layout: letterhead(true) },
+    ...Object.entries(STAFF_CERTS).map(([kind, [t, tu, body]]) => ({ key: `certificate-staff-${kind}`, name: t, family: 'certificate', kind, paper: 'A4', description: `${t}, A4 landscape. Made out to a member of staff.`, layout: certificate(t, tu, body) })),
     { key: 'official-letter', name: 'Official letter', family: 'letter', paper: 'A4', description: 'Letter to a parent about one student.', layout: letterhead(true) },
+    { key: 'staff-letter', name: 'Staff letter', family: 'letter', paper: 'A4', description: 'Letter to a member of staff — appointment, experience, or anything else the office writes.', layout: staffLetter() },
   ];
   return out.map((t) => ({ ...t, provenance: PROVENANCE }));
 }

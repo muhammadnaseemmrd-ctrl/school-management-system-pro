@@ -325,8 +325,13 @@ exports.retireAsset = wrap(async (req, res) => {
 
 // ── who a document can be made for ──
 exports.subjects = wrap(async (req, res) => {
-  const schoolId = sid(req); const family = String(req.query.family || ''); const type = F.SUBJECT[family]; const q = String(req.query.q || '').trim().slice(0, 40);
+  const schoolId = sid(req); const family = String(req.query.family || ''); const q = String(req.query.q || '').trim().slice(0, 40);
+  // A certificate or a letter can be made out to a student or to a member of staff, so the screen
+  // says which list it wants; every other family has only one answer.
+  const wanted = String(req.query.subjectType || '').trim();
+  const type = wanted && F.mayIssueTo(family, wanted) ? wanted : F.SUBJECT[family];
   if (!type) return bad(res, 400, 'Unknown document type.');
+  if (wanted && !F.mayIssueTo(family, wanted)) return bad(res, 400, `A ${(F.FAMILY_LABEL[family] || family).toLowerCase()} is not made out to a ${wanted}.`);
   const rx = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null; let out = [];
   if (type === 'student') {
     const f = { schoolId, isActive: { $ne: false } }; if (req.query.classId && oid(req.query.classId)) f.classId = oid(req.query.classId);

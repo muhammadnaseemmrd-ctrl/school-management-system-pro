@@ -31,14 +31,17 @@ const pdfHeaders = (res, name, inline = true) => res.set({ 'Content-Type': 'appl
 // ── issue ──
 // Also used by Fee management, so a fee voucher or receipt printed from the fee screens is the
 // same document, with the same serial and the same trail, as one issued from the documents studio.
-async function issueOne(req, { tpl, ver, subjectId, custom, term, validUntil, locale, replace, replaceReason }) {
-  const schoolId = sid(req); const w = who(req); const type = F.SUBJECT[tpl.family];
+async function issueOne(req, { tpl, ver, subjectId, subjectType, custom, term, validUntil, locale, replace, replaceReason }) {
+  // Who this one is made out to. A certificate or a letter can go to a student or to a member of
+  // staff, so the caller says which; everything else has only one answer and the family decides.
+  const schoolId = sid(req); const w = who(req);
+  const type = subjectType && F.mayIssueTo(tpl.family, subjectType) ? subjectType : F.SUBJECT[tpl.family];
   let existing = null;
   if (type !== 'custom' && F.SINGLETON.has(tpl.family)) {
     existing = await Issuance.findOne({ schoolId, family: tpl.family, subjectId: oid(subjectId), status: 'Issued' });
     if (existing && !replace) return { skipped: `Already has a current ${F.FAMILY_LABEL[tpl.family].toLowerCase()} (${existing.serial}). Replace it with a reason instead.` };
   }
-  if (tpl.family === 'certificate' && type === 'student') {
+  if (tpl.family === 'certificate' && type !== 'custom') {
     const dup = await Issuance.findOne({ schoolId, family: 'certificate', kind: tpl.kind, subjectId: oid(subjectId), status: 'Issued', 'snapshot.custom.citation': String(custom?.citation || '') });
     if (dup && !replace) return { skipped: `The same certificate was already issued (${dup.serial}).` };
   }
@@ -78,19 +81,54 @@ exports.forPerson = wrap(async (req, res) => {
   const person = await Person.findOne({ _id: oid(id), schoolId: school }).select('name admissionNumber email');
   if (!person) return res.status(404).json({ message: 'Person not found' });
 
-  const families = Object.entries(F.SUBJECT).filter(([, subject]) => subject === kind).map(([family]) => family);
+  const families = Object.keys(F.FAMILY_LABEL).filter((family) => F.mayIssueTo(family, kind));
 
   const DocTemplate = require('../models/DocTemplate');
   const rows = await DocTemplate.find({ schoolId: school, family: { $in: families }, archived: { $ne: true } }).sort({ family: 1, name: 1 }).limit(100);
+
+  // A certificate or a letter can be made out to a student or to a member of staff, and the
+  // design decides which by the fields it uses. Offering a teacher a design that prints
+  // {{student.name}} would hand them a certificate with a blank name on it, so a design is only
+  // offered to a kind of person it can actually be filled in for. A design that names neither —
+  // a plain letterhead-style certificate — suits anyone.
+  const subjectFieldsUsed = (layout) => {
+    const out = new Set();
+    for (const side of (layout && Array.isArray(layout.sides) ? layout.sides : [])) {
+      for (const l of (Array.isArray(side.layers) ? side.layers : [])) {
+        for (const k of [...F.fieldsIn(l.text), ...F.fieldsIn(l.textUr), ...(l.field ? [l.field] : []), ...(l.value ? F.fieldsIn(l.value) : [])]) {
+          if (k.startsWith('student.')) out.add('student');
+          if (k.startsWith('staff.')) out.add('teacher');
+        }
+      }
+    }
+    return out;
+  };
+  const shared = rows.filter((t) => t.liveVersionId && F.subjectsOf(t.family).length > 1);
+  const liveOf = new Map();
+  if (shared.length) {
+    const vers = await Version.find({ schoolId: school, _id: { $in: shared.map((t) => t.liveVersionId) } }).select('layout');
+    for (const v of vers) liveOf.set(String(v._id), v);
+  }
+  const fitsThisPerson = (t) => {
+    if (F.subjectsOf(t.family).length === 1) return true;          // the family already decides
+    const v = t.liveVersionId && liveOf.get(String(t.liveVersionId));
+    if (!v) return true;                                            // not approved yet: listed as a draft anyway
+    const used = subjectFieldsUsed(v.layout);
+    if (!used.size) return true;                                    // names nobody in particular
+    return used.has(kind);
+  };
+  const usable = rows.filter(fitsThisPerson);
   const Issuance = require('../models/DocIssuance');
   const already = await Issuance.find({ schoolId: school, subjectId: oid(id) }).sort({ issuedAt: -1 }).limit(50);
 
   res.json({
     person: { _id: person._id, kind, name: person.name, ref: person.admissionNumber || person.email || '' },
-    designs: rows.map((t) => ({ _id: t._id, name: t.name, family: t.family, familyLabel: F.FAMILY_LABEL[t.family] || t.family, ready: !!t.liveVersionId })),
+    designs: usable.map((t) => ({ _id: t._id, name: t.name, family: t.family, familyLabel: F.FAMILY_LABEL[t.family] || t.family, kind: t.kind || '', ready: !!t.liveVersionId })),
     issued: already.map(view),
     // the families this school has drawn nothing for yet, so the screen can say what is missing
-    missing: families.filter((f) => !rows.some((t) => t.family === f && t.liveVersionId)),
+    missing: families.filter((f) => !usable.some((t) => t.family === f && t.liveVersionId)),
+    // drawn, approved, but made out to the other kind of person — worth saying, or it reads as missing
+    forOthers: rows.filter((t) => t.liveVersionId && !usable.includes(t)).map((t) => t.name),
   });
 });
 
@@ -102,7 +140,9 @@ exports.issue = wrap(async (req, res) => {
   const tpl = await DocTemplate.findOne({ _id: oid(b.templateId), schoolId }); if (!tpl) return bad(res, 404, 'Template not found.');
   if (tpl.archived) return bad(res, 422, 'This template is archived. Restore it or choose another.');
   const ver = tpl.liveVersionId ? await Version.findOne({ _id: tpl.liveVersionId, schoolId }) : null; if (!ver || ver.state !== 'Published') return bad(res, 422, 'This template has no approved version yet.');
-  const type = F.SUBJECT[tpl.family]; let ids = Array.isArray(b.subjectIds) ? b.subjectIds.map(String).filter((x) => oid(x)) : [];
+  const wanted = String(b.subjectType || '').trim();
+  if (wanted && !F.mayIssueTo(tpl.family, wanted)) return bad(res, 422, `A ${(F.FAMILY_LABEL[tpl.family] || tpl.family).toLowerCase()} cannot be made out to a ${wanted}.`);
+  const type = wanted || F.SUBJECT[tpl.family]; let ids = Array.isArray(b.subjectIds) ? b.subjectIds.map(String).filter((x) => oid(x)) : [];
   ids = [...new Set(ids)];
   if (type !== 'custom' && !ids.length) return bad(res, 400, 'Choose at least one person or record.');
   if (ids.length > 200) return bad(res, 400, 'Issue at most 200 documents at a time.');
@@ -112,7 +152,7 @@ exports.issue = wrap(async (req, res) => {
   if (tpl.family === 'certificate' && ['completion', 'merit', 'appreciation', 'character', 'conduct'].includes(tpl.kind) && !custom.citation && tpl.kind !== 'character' && tpl.kind !== 'conduct') return bad(res, 400, 'Write what the certificate is for (the citation).');
   const issued = []; const skipped = [];
   for (const id of (type === 'custom' ? [null] : ids)) {
-    const r = await issueOne(req, { tpl, ver, subjectId: id, custom, term: b.term, validUntil: b.validUntil, locale: b.locale, replace: !!b.replace, replaceReason: String(b.replaceReason || '').trim() });
+    const r = await issueOne(req, { tpl, ver, subjectId: id, subjectType: type, custom, term: b.term, validUntil: b.validUntil, locale: b.locale, replace: !!b.replace, replaceReason: String(b.replaceReason || '').trim() });
     if (r.doc) issued.push({ _id: r.doc._id, serial: r.doc.serial, subjectName: r.doc.subjectName }); else skipped.push({ subjectId: id, reason: r.skipped });
   }
   res.status(issued.length ? 201 : 422).json({ issued, skipped, message: issued.length ? undefined : (skipped[0]?.reason || 'Nothing was issued.') });

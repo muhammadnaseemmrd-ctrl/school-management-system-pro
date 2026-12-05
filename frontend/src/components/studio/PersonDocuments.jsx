@@ -12,9 +12,16 @@ import { Modal, btnGhost, btnPrimary, errMsg, fmtDate } from '../ui';
 
 const openPdf = (id) => window.open(`/api/studio/issuances/${id}/pdf?token=${encodeURIComponent(localStorage.getItem('accessToken') || '')}`, '_blank', 'noopener');
 
+// A certificate of completion, merit or appreciation is refused without a citation — the line
+// saying what it is for. Nothing here used to ask for one, so choosing that design simply failed.
+const NEEDS_CITATION = ['completion', 'merit', 'appreciation'];
+const needsCitation = (x) => x.family === 'certificate' && NEEDS_CITATION.includes(x.kind);
+
 export default function PersonDocuments({ kind = 'student', id, name, onClose }) {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState('');
+  const [asking, setAsking] = useState(null);   // the design waiting on its citation
+  const [citation, setCitation] = useState('');
 
   const load = useCallback(() => {
     apiClient.get(`/studio/person/${kind}/${id}`)
@@ -23,14 +30,23 @@ export default function PersonDocuments({ kind = 'student', id, name, onClose })
   }, [kind, id, onClose]);
   useEffect(() => { load(); }, [load]);
 
-  const issue = async (design) => {
+  const choose = (design) => {
+    if (needsCitation(design)) { setCitation(''); setAsking(design); return; }
+    issue(design);
+  };
+
+  const issue = async (design, custom) => {
     setBusy(design._id);
     try {
-      const r = await apiClient.post('/studio/issue', { templateId: design._id, subjectIds: [id] });
+      // A certificate or a letter can be made out to a student or to a member of staff, so say
+      // which — otherwise the server falls back to the family's default and a teacher's
+      // certificate would be looked up in the student list.
+      const r = await apiClient.post('/studio/issue', { templateId: design._id, subjectIds: [id], subjectType: kind, ...(custom ? { custom } : {}) });
       const made = (r.data.issued || [])[0];
       const skipped = (r.data.skipped || [])[0];
       if (made) { toast.success(`${design.familyLabel} made: ${made.serial}`); openPdf(made._id); }
       else toast.error(skipped?.reason || 'Nothing was made.');
+      setAsking(null);
       load();
     } catch (e) { toast.error(errMsg(e, 'Could not make it')); }
     setBusy('');
@@ -53,6 +69,36 @@ export default function PersonDocuments({ kind = 'student', id, name, onClose })
             </span>
           </p>
 
+          {asking && (
+            <div className="rounded-xl border border-[#2a5cac]/40 bg-[#eef2f8] p-4">
+              <p className="text-sm font-black text-[#1b2837]">{asking.name}</p>
+              <label className="mt-2 block text-xs font-bold text-[#3b4a5c]" htmlFor="doc-citation">
+                What is it for? This line is printed on the certificate.
+              </label>
+              <textarea
+                id="doc-citation"
+                autoFocus
+                rows={2}
+                maxLength={300}
+                value={citation}
+                onChange={(e) => setCitation(e.target.value)}
+                placeholder={kind === 'teacher' ? 'e.g. ten years of outstanding service to the school' : 'e.g. first place in the inter-school science fair'}
+                className="mt-1 w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2 text-sm outline-none focus:border-[#2a5cac]"
+              />
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  className={btnPrimary}
+                  disabled={!citation.trim() || !!busy}
+                  onClick={() => issue(asking, { citation: citation.trim() })}
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Make it
+                </button>
+                <button type="button" className={btnGhost} onClick={() => setAsking(null)} disabled={!!busy}>Cancel</button>
+              </div>
+            </div>
+          )}
+
           <div>
             <h4 className="text-sm font-black uppercase tracking-wide text-[#5b6b7b]">Make a new one</h4>
             {!ready.length ? (
@@ -63,12 +109,12 @@ export default function PersonDocuments({ kind = 'student', id, name, onClose })
               </p>
             ) : (
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {ready.map((x) => (
+                {[...ready].sort((a, b) => (a.familyLabel || '').localeCompare(b.familyLabel || '') || (a.name || '').localeCompare(b.name || '')).map((x) => (
                   <button
                     key={x._id}
                     type="button"
                     disabled={!!busy}
-                    onClick={() => issue(x)}
+                    onClick={() => choose(x)}
                     className="flex items-center gap-3 rounded-xl border border-[#e3e7e7] bg-white p-3 text-start transition hover:border-[#2a5cac] disabled:opacity-50"
                   >
                     {busy === x._id ? <Loader2 className="h-5 w-5 animate-spin text-[#2a5cac]" /> : <FileText className="h-5 w-5 text-[#2a5cac]" />}
@@ -83,6 +129,11 @@ export default function PersonDocuments({ kind = 'student', id, name, onClose })
             {!!draft.length && (
               <p className="mt-2 text-xs text-[#5b6b7b]">
                 Waiting for approval, so not yet available: {draft.map((x) => x.name).join(', ')}.
+              </p>
+            )}
+            {!!(d.forOthers || []).length && (
+              <p className="mt-2 text-xs text-[#5b6b7b]">
+                Approved, but written for {kind === 'teacher' ? 'students' : 'staff'} rather than this person: {d.forOthers.join(', ')}.
               </p>
             )}
           </div>

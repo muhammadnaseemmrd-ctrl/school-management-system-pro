@@ -37,11 +37,15 @@ module.exports = async ({ call, expect, log, tokens, base }) => {
   log(cat.families.length === 12 && !!cert && !cert.fields['invoice.total'] && !!cert.fields['student.name'], 'a certificate can use student fields but not invoice fields');
   log(cat.families.find((f) => f.key === 'idCard').fields['doc.verifyUrl'].qrOnly === true, 'the verification link is marked as QR-only');
   const list = (await expect('first visit seeds Aulensia\'s original templates', call('GET', '/studio/templates', A))).data.templates;
-  log(list.length === 18 && list.every((t) => t.isBase && t.liveVersion === 1), `18 original templates, each with a live version (${list.length})`);
+  log(list.length === 22 && list.every((t) => t.isBase && t.liveVersion === 1), `22 original templates, each with a live version (${list.length})`);
   log(list.every((t) => t.provenance.source === 'aulensia-original' && t.provenance.license), 'every original template records its provenance and licence');
   log(new Set(list.map((t) => t.family)).size === 12, 'originals cover all twelve document types');
   log(['completion', 'merit', 'appreciation', 'transfer', 'character', 'conduct'].every((k) => list.some((t) => t.family === 'certificate' && t.kind === k)), 'all six certificate kinds have an original');
-  log((await expect('listing again does not duplicate', call('GET', '/studio/templates', A))).data.templates.length === 18, 'base templates are seeded only once');
+  log((await expect('listing again does not duplicate', call('GET', '/studio/templates', A))).data.templates.length === 22, 'base templates are seeded only once');
+  // A school thanks its staff as well as its pupils. Every certificate original names
+  // {{student.name}}, so before these a teacher could only ever be given a badge.
+  log(['certificate-staff-appreciation', 'certificate-staff-completion', 'certificate-staff-merit', 'staff-letter'].every((k) => list.some((t) => t.key === k)),
+    'there are originals a member of staff can actually be given: appreciation, service, award and a letter');
   const byKey = (k) => list.find((t) => t.key === k);
   const idBase = byKey('id-card-student');
   const idV = (await expect('open the ID card original', call('GET', `/studio/templates/${idBase._id}/versions/${idBase.liveVersion ? (await Version.findOne({ schoolId: sid, templateId: idBase._id }))._id : ''}`, A))).data;
@@ -316,7 +320,7 @@ module.exports = async ({ call, expect, log, tokens, base }) => {
   // ── audit and isolation ──
   for (const act of ['studio.template.create', 'studio.version.publish', 'studio.issue', 'studio.replace', 'studio.revoke', 'studio.batch.create', 'studio.batch.results', 'studio.asset.add', 'studio.asset.verify', 'studio.template.import']) log(!!(await AuditLog.findOne({ schoolId: sid, action: act })), `audit trail has ${act}`);
   const other = await School.create({ name: 'Studio Other School', code: 'STUDIO2', adminId: adm2._id, email: 'o@studio2.test', phone: '0', address: 'x', isActive: true }); const otherAdmin = await User.create({ schoolId: other._id, name: 'Other Admin', email: 'oa@studio2.test', password: await hashPassword('Admin@1234'), role: 'admin' }); const OA = generateAccessToken(String(otherAdmin._id), String(other._id), 'admin');
-  const olist = (await call('GET', '/studio/templates', OA)).data.templates; log(olist.length === 18 && olist.every((t) => t.isBase), 'another school starts with its own 18 originals and none of ours');
+  const olist = (await call('GET', '/studio/templates', OA)).data.templates; log(olist.length === 22 && olist.every((t) => t.isBase), 'another school starts with its own 22 originals and none of ours');
   await expect('another school cannot read our document', call('GET', `/studio/issuances/${c1.issued[0]._id}`, OA), [404]); log((await raw(`/studio/issuances/${c1.issued[0]._id}/pdf`, OA)).status === 404, 'another school cannot download our document');
   await expect('another school cannot issue from our template', call('POST', '/studio/issue', OA, { templateId: certId, subjectIds: [String(ayesha._id)], custom: { citation: 'x' } }), [404]);
   await expect('another school cannot see our print batch', call('GET', `/studio/batches/${b._id}`, OA), [404]);

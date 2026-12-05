@@ -75,12 +75,21 @@ const FAMILY_GROUPS = {
   idCard: ['school', 'doc', 'student'], libraryCard: ['school', 'doc', 'student'], staffBadge: ['school', 'doc', 'staff'], visitorPass: ['school', 'doc', 'visitor'],
   reportCard: ['school', 'doc', 'student', 'transcript', 'custom'], transcript: ['school', 'doc', 'student', 'transcript', 'custom'],
   certificate: ['school', 'doc', 'student', 'staff', 'custom'], challan: ['school', 'doc', 'student', 'invoice'], invoice: ['school', 'doc', 'student', 'invoice', 'payment'],
-  receipt: ['school', 'doc', 'student', 'invoice', 'payment'], letterhead: ['school', 'doc', 'custom'], letter: ['school', 'doc', 'student', 'custom'],
+  receipt: ['school', 'doc', 'student', 'invoice', 'payment'], letterhead: ['school', 'doc', 'custom'], letter: ['school', 'doc', 'student', 'staff', 'custom'],
 };
 const FAMILY_LABEL = { idCard: 'Student ID card', libraryCard: 'Library card', staffBadge: 'Staff badge', visitorPass: 'Visitor pass', reportCard: 'Report card', transcript: 'Transcript', certificate: 'Certificate', challan: 'Fee challan', invoice: 'Invoice', receipt: 'Receipt', letterhead: 'Letterhead', letter: 'Official letter' };
 // Documents that exist once per person at a time: a new one replaces the old one
 const SINGLETON = new Set(['idCard', 'libraryCard', 'staffBadge']);
 const SUBJECT = { idCard: 'student', libraryCard: 'student', staffBadge: 'teacher', visitorPass: 'visitor', reportCard: 'student', transcript: 'student', certificate: 'student', challan: 'invoice', invoice: 'invoice', receipt: 'payment', letterhead: 'custom', letter: 'student' };
+// A family is normally made out to one kind of subject. Two are not: a certificate and an
+// official letter are written to a student or to a member of staff, and the school decides which
+// when it draws the design. Before this, the only document a teacher could be given was a badge —
+// a certificate of appreciation for a teacher could be drawn but never issued to one.
+// SUBJECT stays the default, which is what a design is made for unless told otherwise.
+const SUBJECT_ALSO = { certificate: ['teacher'], letter: ['teacher'] };
+const subjectsOf = (family) => [SUBJECT[family], ...(SUBJECT_ALSO[family] || [])].filter(Boolean);
+const mayIssueTo = (family, subjectType) => subjectsOf(family).includes(subjectType);
+
 const SERIAL_PREFIX = { idCard: 'ID', libraryCard: 'LIB', staffBadge: 'STF', visitorPass: 'VIS', reportCard: 'RPT', transcript: 'TRN', certificate: 'CRT', challan: 'CHN', invoice: 'INV', receipt: 'RCP', letterhead: 'LTR', letter: 'LET' };
 const CERT_KINDS = ['completion', 'merit', 'appreciation', 'transfer', 'character', 'conduct'];
 
@@ -101,7 +110,7 @@ const sampleValues = (family) => {
   for (const [k, def] of Object.entries(c)) if (def.sample !== undefined) out[k] = def.sample;
   return out;
 };
-module.exports = { GROUPS, FAMILY_GROUPS, FAMILY_LABEL, SINGLETON, SUBJECT, SERIAL_PREFIX, CERT_KINDS, PAPERS, catalog, fieldsIn, fill, sampleValues, FIELD_RE };
+module.exports = { GROUPS, FAMILY_GROUPS, FAMILY_LABEL, SINGLETON, SUBJECT, SUBJECT_ALSO, subjectsOf, mayIssueTo, SERIAL_PREFIX, CERT_KINDS, PAPERS, catalog, fieldsIn, fill, sampleValues, FIELD_RE };
 // Urdu sample text so a template can be previewed right-to-left before any real data is used (CAP-0432)
 module.exports.URDU_SAMPLE = {
   'school.name': 'ڈیمو پبلک اسکول', 'school.address': 'گلی نمبر ۴، ایف ۸، اسلام آباد', 'school.motto': 'سیکھو، رہنمائی کرو، خدمت کرو',

@@ -95,5 +95,64 @@ module.exports = async ({ call, expect, log, tokens }) => {
   log(!/enum:/.test(block), 'the lecture length is not restricted to a fixed list of three values');
   log(/validate:/.test(block), 'but it is still checked, so a lecture cannot be 900 minutes long');
 
-  log(true, 'a new teacher is visible, and yearly lectures take a blank total and a custom length');
+
+  /* ── 3. what a school can hand a teacher ──
+   *
+   * Only one family named a teacher as its subject, so the documents popup offered a staff badge
+   * and nothing else — a certificate of appreciation could be drawn but never issued to one.
+   * A certificate and an official letter can now be made out to either, and which one a design
+   * suits is read from the fields it uses, so nobody is offered a certificate that would print a
+   * blank name.
+   */
+  const F = require('../utils/studio/fields');
+  log(F.subjectsOf('certificate').includes('teacher') && F.subjectsOf('certificate').includes('student'),
+    'a certificate can be made out to a student or to a member of staff');
+  log(F.subjectsOf('letter').includes('teacher'), 'and so can an official letter');
+  log(!F.mayIssueTo('idCard', 'teacher') && !F.mayIssueTo('staffBadge', 'student'),
+    'but a student ID card is still a student\'s, and a staff badge still a staff member\'s');
+  log(F.FAMILY_GROUPS.letter.includes('staff'), 'a letter can name the member of staff it is written to');
+
+  await call('GET', '/studio/templates', A);   // first visit seeds the originals
+
+  const t2 = await call('POST', '/teachers', A, { name: 'Sadia Documents', email: `sadia.docs.${Date.now()}@demo.school`, password: 'Teach@123' });
+  const tid = t2.data?.teacher?._id;
+  const mine = await expect('the documents popup opens for a teacher', call('GET', `/studio/person/teacher/${tid}`, A));
+  const offered = (mine.data?.designs || []).filter((x) => x.ready);
+  log(offered.length > 1, `more than one document is offered for a teacher (${offered.length}: ${offered.map((x) => x.name).join(', ')})`);
+  log(offered.some((x) => x.family === 'staffBadge'), '  the staff badge is there');
+  log(offered.some((x) => x.family === 'certificate' && x.kind === 'appreciation'), '  and a certificate of appreciation');
+  log(offered.some((x) => x.family === 'letter'), '  and a letter');
+  log(!offered.some((x) => /Leaving|Character|Conduct/i.test(x.name)),
+    '  but not the student certificates, which would print a blank name on a teacher');
+
+  const kid = await require('../models/Student').findOne({ schoolId: sid });
+  const theirs = await expect('and still opens for a student', call('GET', `/studio/person/student/${kid._id}`, A));
+  const forKid = (theirs.data?.designs || []).filter((x) => x.ready);
+  log(forKid.some((x) => x.family === 'idCard') && forKid.some((x) => x.family === 'certificate'),
+    `a student is still offered their own documents (${forKid.length})`);
+  log(!forKid.some((x) => /\(staff\)|Staff letter|Certificate of Service/i.test(x.name)),
+    'and is not offered the staff ones');
+
+  const cert = offered.find((x) => x.family === 'certificate' && x.kind === 'appreciation');
+  const issuedCert = await expect('a certificate of appreciation can be issued to a teacher',
+    call('POST', '/studio/issue', A, { templateId: cert._id, subjectIds: [tid], subjectType: 'teacher', custom: { citation: 'ten years of service' } }), [201]);
+  const one = (issuedCert.data?.issued || [])[0];
+  log(!!one && one.subjectName === 'Sadia Documents', `it is made out to the teacher by name (${one?.subjectName})`);
+  log(!!one?.serial, `and carries a serial (${one?.serial})`);
+  const Issuance = require('../models/DocIssuance');
+  const issuedRow = await Issuance.findById(one._id);
+  log(issuedRow?.subjectType === 'teacher', 'the record says it was issued to a teacher, not a student');
+  log(issuedRow?.snapshot?.values?.['staff.name'] === 'Sadia Documents', 'and the staff name is filled in on the document itself');
+
+  await expect('a staff badge still cannot be made out to a student',
+    call('POST', '/studio/issue', A, { templateId: offered.find((x) => x.family === 'staffBadge')._id, subjectIds: [String(kid._id)], subjectType: 'student' }), [422]);
+
+  const picker = await expect('the studio picker can list staff for a certificate',
+    call('GET', '/studio/subjects?family=certificate&subjectType=teacher', A));
+  log((picker.data?.subjects || picker.data?.options || []).length > 0 || Array.isArray(picker.data),
+    'the picker returns people for a staff certificate');
+
+  await require('../models/Teacher').deleteOne({ _id: tid });
+
+  log(true, 'a new teacher is visible, yearly lectures take a blank total and a custom length, and a teacher can be given a certificate');
 };
