@@ -24,6 +24,9 @@ import ParentDashboard from '../pages/parent/Dashboard';
 import DirectorDashboard from '../pages/director/Dashboard';
 import { SpaceList, SpaceActivities } from './Learning';
 import Results from './Results';
+import { ContentLibrary, ContentReview } from './ContentLibrary';
+import { FrameworkList, FrameworkView } from './Curriculum';
+import { LessonList, LessonReview } from './Lessons';
 import Finder from './Finder';
 import useCapabilities from './useCapabilities';
 
@@ -35,6 +38,13 @@ const OWN_SCREEN = {
   '/app/learning/spaces/:spaceId/activities': SpaceActivities,
   '/app/learning/spaces/:spaceId': SpaceActivities,
   '/app/children/:studentId/learning': Results,
+  '/app/curriculum': FrameworkList,
+  '/app/curriculum/frameworks': FrameworkList,
+  '/app/curriculum/frameworks/:frameworkId': FrameworkView,
+  '/app/library': ContentLibrary,
+  '/app/library/review': ContentReview,
+  '/app/lessons': LessonList,
+  '/app/lessons/review': LessonReview,
 };
 
 const BY_ROLE = {

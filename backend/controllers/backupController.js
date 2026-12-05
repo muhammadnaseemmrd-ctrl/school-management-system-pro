@@ -71,7 +71,8 @@ function send(res, out) {
   res.end(out.buffer);
 }
 
-exports.forAdmin = make((req) => req.user.schoolId, (req) => req.user.name || req.user.email || 'School admin');
+// The token carries only ids, so the name comes from the record, which `authenticate` has already read.
+exports.forAdmin = make((req) => req.user.schoolId, (req) => req.actorName || 'School admin');
 exports.forOwner = make((req) => {
   if (!validId(req.params.id)) throw Object.assign(new Error('Invalid school id'), { status: 400 });
   return req.params.id;
