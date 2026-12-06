@@ -13,6 +13,19 @@ const CHAPTER = new mongoose.Schema({
   notes: { type: String, default: '', maxlength: 500 },
 }, { _id: false });
 
+// The book itself, as a file. A chapter list says what is in the book; this is the book. A school
+// that has the publisher's PDF can keep it here, so a teacher planning a lesson or a paper opens
+// the actual pages instead of hunting for a copy, and so the contents page can be read straight
+// out of it rather than typed in by hand.
+const PDF = new mongoose.Schema({
+  url: { type: String, required: true, maxlength: 600 },   // only ever a URL this platform issued
+  name: { type: String, default: '', maxlength: 200 },     // the file's own name, for the link text
+  size: { type: Number, default: 0 },                      // bytes, so the screen can warn before a slow open
+  pages: { type: Number, default: 0 },                     // 0 when the browser could not read it
+  uploadedAt: Date,
+  uploadedByName: { type: String, default: '', maxlength: 120 },
+}, { _id: false });
+
 const schema = new mongoose.Schema({
   schoolId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
   series: { type: String, required: true, maxlength: 120 },     // "Star Edition"
@@ -22,6 +35,7 @@ const schema = new mongoose.Schema({
   standard: { type: String, required: true, maxlength: 20 },    // the class level the book is for, e.g. "12"
   language: { type: String, enum: ['en', 'ur', 'both'], default: 'en' },
   chapters: { type: [CHAPTER], default: [] },
+  pdf: { type: PDF, default: null },
   state: { type: String, enum: ['Draft', 'Active', 'Retired'], default: 'Draft' },
   createdById: { type: mongoose.Schema.Types.ObjectId },
   createdByName: { type: String, default: '' },

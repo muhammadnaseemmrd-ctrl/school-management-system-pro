@@ -135,16 +135,7 @@ exports.getSummary = async (req, res) => {
   } catch (e) { fail(res, e); }
 };
 
-const trustedFile = (url) => {
-  if (typeof url !== 'string') return false;
-  if (/^\/api\/files\/stored\/[a-f0-9]{24}\/[a-f0-9]+$/.test(url)) return true;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' || u.protocol === 'http:'
-      ? u.pathname.startsWith('/api/files/stored/') || u.hostname === 'res.cloudinary.com'
-      : false;
-  } catch { return false; }
-};
+const { trustedFile } = require('../utils/trustedFile');
 
 exports.submitProof = async (req, res) => {
   try {

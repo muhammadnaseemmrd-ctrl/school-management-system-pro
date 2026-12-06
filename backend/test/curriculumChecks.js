@@ -25,6 +25,50 @@ module.exports = async ({ call, expect, log, tokens }) => {
   await expect('a chapter listed twice', call('POST', '/curriculum/books', A, { series: `Dup ${stamp}`, subjectId: subject._id, standard: '1', chapters: [{ no: 1, title: 'One' }, { no: 1, title: 'Again' }] }), [400]);
   await expect('a chapter with no title', call('POST', '/curriculum/books', A, { series: `Untitled ${stamp}`, subjectId: subject._id, standard: '1', chapters: [{ no: 1, title: '' }] }), [400]);
   await expect('the same series and edition twice', call('POST', '/curriculum/books', A, { series: `Star Edition ${stamp}`, edition: '12th', subjectId: subject._id, standard: String(cls.standard), chapters }), [409]);
+
+  /* ── the book itself, as a file ──
+   *
+   * A chapter list says what is in the book; this is the book, so a teacher planning a paper opens
+   * the pages instead of hunting for a copy. The browser uploads the file and then tells the server
+   * where it went, which is why the address is checked: a client that can name any URL could point
+   * the school's copy of a book at any page on the internet.
+   */
+  const pdfUrl = '/api/files/stored/0123456789abcdef01234567/deadbeefcafe';
+  const withPdf = (await expect('a book can be recorded with its PDF attached', call('POST', '/curriculum/books', A, {
+    series: `Star PDF ${stamp}`, edition: '1st', subjectId: subject._id, standard: String(cls.standard), chapters,
+    pdf: { url: pdfUrl, name: 'class-8-maths.pdf', size: 2400000, pages: 212 },
+  }), [201])).data.book;
+  log(withPdf.pdf && withPdf.pdf.url === pdfUrl, 'and the file comes back with the book');
+  log(withPdf.pdf.pages === 212 && withPdf.pdf.name === 'class-8-maths.pdf', `with its page count and name (${withPdf.pdf.pages} pages)`);
+  log(!!withPdf.pdf.uploadedAt && !!withPdf.pdf.uploadedByName, `and who attached it, and when (${withPdf.pdf.uploadedByName})`);
+
+  for (const [what, url] of [['a page on another site', 'https://not-ours.example/book.pdf'],
+    ['a javascript address', 'javascript:alert(1)'],
+    ['a host that only looks like the file store', 'https://res.cloudinary.com.evil.example/x.pdf']]) {
+    await expect(`${what} cannot be attached as a book`, call('PUT', `/curriculum/books/${withPdf._id}`, A, { pdf: { url } }), [400]);
+  }
+  const stillThere = (await call('GET', `/curriculum/books/${withPdf._id}`, A)).data.book;
+  log(stillThere.pdf && stillThere.pdf.url === pdfUrl, 'and a refused address leaves the real file where it was');
+
+  const cleared = (await expect('the file can be taken off again', call('PUT', `/curriculum/books/${withPdf._id}`, A, { pdf: null }))).data.book;
+  log(cleared.pdf === null, 'and the book keeps its chapters without it');
+  log(cleared.chapterCount === 4, `  still four chapters (${cleared.chapterCount})`);
+
+  const untouched = (await expect('saving without mentioning the file leaves it alone',
+    call('PUT', `/curriculum/books/${withPdf._id}`, A, { pdf: { url: pdfUrl, name: 'again.pdf' } }))).data.book;
+  log(untouched.pdf.name === 'again.pdf', 'and it can be replaced with another');
+  const noMention = (await expect('a save that says nothing about the file', call('PUT', `/curriculum/books/${withPdf._id}`, A, { publisher: 'Changed' }))).data.book;
+  log(noMention.pdf && noMention.pdf.name === 'again.pdf', 'keeps the file that was already there');
+
+  /* ── topics, which are what match a question to a chapter ── */
+  const topicBook = (await call('GET', `/curriculum/books/${made._id}`, A)).data.book;
+  log((topicBook.chapters[0].topics || []).length === 2, `a chapter keeps the topics it was given (${(topicBook.chapters[0].topics || []).join(', ')})`);
+  const retopped = (await expect('topics can be changed on a chapter', call('PUT', `/curriculum/books/${made._id}`, A, {
+    chapters: topicBook.chapters.map((c) => (c.no === 1 ? { ...c, topics: ['fractions', 'decimals', 'number line'] } : c)),
+  }))).data.book;
+  log((retopped.chapters.find((c) => c.no === 1).topics || []).length === 3, 'and come back as a list of three');
+
+  await call('DELETE', `/curriculum/books/${withPdf._id}`, A);
   await expect('a teacher cannot record a book', call('POST', '/curriculum/books', T, { series: `Teacher ${stamp}`, subjectId: subject._id, standard: '1', chapters }), [403]);
 
   await expect('a book goes into use', call('POST', `/curriculum/books/${made._id}/activate`, A));

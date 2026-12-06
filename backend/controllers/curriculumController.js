@@ -15,6 +15,7 @@ const { audit } = require('../utils/audit');
 const S = require('../utils/assess/service');
 const P = require('../utils/curriculum/paper');
 const Contents = require('../utils/curriculum/contents');
+const { trustedFile } = require('../utils/trustedFile');
 
 const { oid, sid, who, bad, wrap } = S;
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -24,6 +25,7 @@ const bookView = (b, full = false) => ({
   _id: b._id, series: b.series, edition: b.edition, publisher: b.publisher, subjectId: b.subjectId, standard: b.standard,
   language: b.language, state: b.state, chapterCount: (b.chapters || []).length, createdByName: b.createdByName,
   label: `${b.series}${b.edition ? ` (${b.edition})` : ''}`,
+  pdf: b.pdf ? { url: b.pdf.url, name: b.pdf.name, size: b.pdf.size, pages: b.pdf.pages, uploadedAt: b.pdf.uploadedAt, uploadedByName: b.pdf.uploadedByName } : null,
   ...(full ? { chapters: b.chapters || [] } : {}),
 });
 const paperView = (p, full = false) => ({
@@ -70,6 +72,18 @@ exports.book = wrap('book', async (req, res) => {
   res.json({ book: bookView(b, true) });
 });
 
+// The browser uploads the PDF first and then sends back where it was put, so the address has to be
+// checked: a client that can name any URL could point the whole school's copy of a book at any page
+// on the internet. null means "take the file off this book".
+const cleanPdf = (raw, w) => {
+  if (raw === null) return { pdf: null };
+  if (raw === undefined || typeof raw !== 'object') return { skip: true };
+  if (!trustedFile(raw.url)) return { error: 'Upload the PDF through this page — a file from somewhere else cannot be attached.' };
+  const size = Math.max(0, Math.floor(Number(raw.size) || 0));
+  const pages = Math.max(0, Math.min(10000, Math.floor(Number(raw.pages) || 0)));
+  return { pdf: { url: str(raw.url, 600), name: str(raw.name, 200), size, pages, uploadedAt: new Date(), uploadedByName: w?.name || '' } };
+};
+
 const cleanChapters = (raw) => {
   const seen = new Set(); const out = [];
   for (const c of Array.isArray(raw) ? raw : []) {
@@ -101,10 +115,12 @@ exports.createBook = wrap('createBook', async (req, res) => {
   if (ch.error) return bad(res, 400, ch.error);
   const edition = str(b.edition, 40);
   if (await Textbook.exists({ schoolId, series, edition, subjectId, standard })) return bad(res, 409, 'That series and edition is already recorded for this subject and class level.');
+  const pf = cleanPdf(b.pdf, w);
+  if (pf.error) return bad(res, 400, pf.error);
   const doc = await Textbook.create({
     schoolId, series, edition, publisher: str(b.publisher, 120), subjectId, standard,
     language: ['en', 'ur', 'both'].includes(b.language) ? b.language : 'en',
-    chapters: ch.chapters, state: 'Draft', createdById: w.id, createdByName: w.name,
+    chapters: ch.chapters, pdf: pf.skip ? null : pf.pdf, state: 'Draft', createdById: w.id, createdByName: w.name,
   });
   await audit(req, { action: 'curriculum.book.create', entityType: 'Textbook', entityId: doc._id, schoolId, detail: { series, edition, chapters: ch.chapters.length } });
   res.status(201).json({ book: bookView(doc, true) });
@@ -119,6 +135,11 @@ exports.updateBook = wrap('updateBook', async (req, res) => {
   if (body.publisher !== undefined) b.publisher = str(body.publisher, 120);
   if (body.language !== undefined && ['en', 'ur', 'both'].includes(body.language)) b.language = body.language;
   if (body.standard !== undefined) { const v = str(body.standard, 20); if (!v) return bad(res, 400, 'Say which class level this book is for.'); b.standard = v; }
+  if (body.pdf !== undefined) {
+    const pf = cleanPdf(body.pdf, who(req));
+    if (pf.error) return bad(res, 400, pf.error);
+    if (!pf.skip) b.pdf = pf.pdf;
+  }
   if (body.chapters !== undefined) {
     const ch = cleanChapters(body.chapters);
     if (ch.error) return bad(res, 400, ch.error);
@@ -131,7 +152,7 @@ exports.updateBook = wrap('updateBook', async (req, res) => {
     b.chapters = ch.chapters;
   }
   await b.save();
-  await audit(req, { action: 'curriculum.book.update', entityType: 'Textbook', entityId: b._id, schoolId, detail: { chapters: (b.chapters || []).length } });
+  await audit(req, { action: 'curriculum.book.update', entityType: 'Textbook', entityId: b._id, schoolId, detail: { chapters: (b.chapters || []).length, pdf: b.pdf ? b.pdf.name || 'attached' : 'none' } });
   res.json({ book: bookView(b, true) });
 });
 
