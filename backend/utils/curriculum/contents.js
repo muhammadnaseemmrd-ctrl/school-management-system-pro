@@ -31,12 +31,26 @@ const tidy = (s) => String(s || '')
   .replace(/\s+/g, ' ')
   .trim();
 
+// An exercise, not a chapter. Numbered exercise items read exactly like a contents line — "2. How
+// many subsets can be made out of the following sets?" is a number followed by words — so a book
+// with no contents page at the front, a key book or a book of solved exercises above all, used to
+// come back with its first eight questions listed as its first eight chapters. A chapter title is
+// short and is not a sentence; these are long, and they ask or introduce something.
+const READS_LIKE_A_QUESTION = (t) => {
+  if (t.length > 70) return true;                                  // chapter titles are short
+  if (/[?:;]$/.test(t)) return true;                               // a question, or a line that introduces a list
+  if (/^(find|write|solve|prove|show|state|verify|evaluate|simplify|calculate|draw|how many|what|which|if|given|let|complete|choose|fill|match|convert|express|define the following|identify)\b/i.test(t)) return true;
+  if (/\bfollowing\b/i.test(t)) return true;                       // "…of the following sets"
+  return false;
+};
+
 // A title that is really just a number, a page reference or punctuation is not a title.
 const looksLikeTitle = (s) => {
   const t = tidy(s);
   if (t.length < 2 || t.length > 160) return false;
   if (/^[\d\s.,:;()\-–—]+$/.test(latin(t))) return false;
   if (ROMAN.test(t)) return false;
+  if (READS_LIKE_A_QUESTION(t)) return false;
   return /[\p{L}]/u.test(t);
 };
 

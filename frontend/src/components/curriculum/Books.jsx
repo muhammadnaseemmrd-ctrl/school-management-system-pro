@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ClipboardPaste, FileText, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import apiClient from '../../utils/apiClient';
-import { readPdfFront } from '../../utils/pdfContents';
+import { readPdfFront, scanUnitHeadings } from '../../utils/pdfContents';
 import { Card, EmptyState, Field, Modal, Pill, TableSkeleton, btnGhost, btnPrimary, errMsg, inputCls } from '../ui';
 
 const blank = { series: '', edition: '', publisher: '', subjectId: '', standard: '', language: 'en' };
@@ -99,14 +99,43 @@ export default function Books() {
     try {
       const { text, pages, read } = await readPdfFront(file);
       const { data } = await apiClient.post('/curriculum/books/read-contents', { text: text.slice(0, 40000) });
-      if (!data.chapters.length) {
-        setReadNote({ ...data, note: `The first ${read} page${read === 1 ? '' : 's'} of ${pages} were read, and no numbered chapters were found in them. The contents page may be further in, or the chapter numbers may not be printed as plain numbers. Paste the contents page instead.` });
-        toast.error('No numbered chapters were found');
+
+      // Was that a contents page, or just the first few unit headings caught in passing? A contents
+      // page lists where each chapter starts, so its entries carry page numbers; headings read off
+      // the openings of the first few units carry none. Without this test a 150 page book whose
+      // first twelve pages happen to hold units 1 to 6 comes back as a six chapter book.
+      const found = data.chapters || [];
+      const withPages = found.filter((c) => Number(c.page) > 0).length;
+      if (found.length >= 2 && withPages >= Math.ceil(found.length / 2)) {
+        setChapters(found.map((c) => ({ no: c.no, title: c.title, titleUr: '', weight: 0, topics: '' })));
+        setReadNote({ ...data, note: `Read from the contents page, in the first ${read} page${read === 1 ? '' : 's'} of ${pages}. ${data.note || ''}`.trim() });
+        toast.success(`${found.length} chapter${found.length === 1 ? '' : 's'} read from the PDF`);
         return;
       }
-      setChapters(data.chapters.map((c) => ({ no: c.no, title: c.title, titleUr: '', weight: 0, topics: '' })));
-      setReadNote({ ...data, note: `Read from the first ${read} page${read === 1 ? '' : 's'} of ${pages}. ${data.note || ''}`.trim() });
-      toast.success(`${data.chapters.length} chapter${data.chapters.length === 1 ? '' : 's'} read from the PDF`);
+
+      // No contents page worth the name. The units still announce themselves where they begin, so
+      // walk the book for those headings instead of giving up — this is the only thing that works
+      // for a key book or a book of solved exercises, which open straight onto Unit 1.
+      setUploading(3);
+      const { units, read: scanned } = await scanUnitHeadings(file);
+      if (units.length >= found.length && units.length >= 2) {
+        setChapters(units.map((u) => ({ no: u.no, title: u.title, titleUr: '', weight: 0, topics: '' })));
+        setReadNote({
+          reminder: data.reminder,
+          note: `This PDF has no contents page listing page numbers, so its ${units.length} unit headings were read from the book itself, across ${scanned} page${scanned === 1 ? '' : 's'}. Check the numbers and names against the book before saving.`,
+        });
+        toast.success(`${units.length} units read from the book`);
+        return;
+      }
+
+      if (found.length >= 2) {
+        setChapters(found.map((c) => ({ no: c.no, title: c.title, titleUr: '', weight: 0, topics: '' })));
+        setReadNote({ ...data, note: `No contents page was found, so these came from headings in the first ${read} page${read === 1 ? '' : 's'} of ${pages}. The book may have more chapters further in — check against it before saving.` });
+        toast.success(`${found.length} chapters read from the PDF`);
+        return;
+      }
+      setReadNote({ ...data, note: `The first ${read} page${read === 1 ? '' : 's'} of ${pages} hold no contents page, and no unit headings were found in the book either. Type the chapters in, or paste the contents page.` });
+      toast.error('No chapters were found in that PDF');
     } catch (e) { toast.error(e?.message || errMsg(e, 'That PDF could not be read')); }
     finally { setUploading(0); }
   };
@@ -270,8 +299,8 @@ export default function Books() {
                 <h3 className="text-sm font-black text-[#1b2837]">Chapters</h3>
                 <span className="flex flex-wrap items-center gap-3">
                   <label className={`inline-flex items-center gap-1 text-xs font-bold text-[#2a5cac] hover:underline ${uploading ? 'opacity-60' : 'cursor-pointer'}`}>
-                    {uploading === 2 ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-                    {uploading === 2 ? 'Reading the PDF…' : 'Read them from a PDF'}
+                    {uploading >= 2 ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+                    {uploading === 2 ? 'Reading the PDF…' : uploading === 3 ? 'No contents page — looking for the units…' : 'Read them from a PDF'}
                     <input type="file" accept="application/pdf" className="sr-only" disabled={!!uploading}
                       onChange={(e) => { readFromPdf(e.target.files?.[0]); e.target.value = ''; }} />
                   </label>

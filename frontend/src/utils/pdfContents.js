@@ -100,4 +100,42 @@ export async function readPdfFront(file, { maxPages = FRONT_PAGES } = {}) {
   return { text, pages, read };
 }
 
+// Some books have no contents page at all. A key book, or any book of solved exercises, opens
+// straight onto "Unit 1 Sets · Exercise 1.1" — so reading the front of it finds the exercise
+// numbers and offers them as chapters, which is how a school ends up with "2. How many subsets can
+// be made out of the following sets?" as the name of its second chapter.
+//
+// The structure is still in the book, just not at the front: every unit announces itself where it
+// begins. So when the contents page comes to nothing, the whole book is walked for those headings.
+// It is slower, which is why it is the fallback and not the first thing tried.
+const UNIT_HEADING = /^\s*(?:unit|chapter|باب|یونٹ)\s*[.#]?\s*(\d{1,2})\b[\t .:\u2013\u2014-]*(.*)$/i;
+const SCAN_LIMIT = 600;
+
+export async function scanUnitHeadings(file, { onProgress } = {}) {
+  const pdfjsLib = await lib();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const doc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, disableAutoFetch: true }).promise;
+  const pages = doc.numPages;
+  const read = Math.min(pages, SCAN_LIMIT);
+  const found = new Map();
+  for (let n = 1; n <= read; n += 1) {
+    const page = await doc.getPage(n);
+    const content = await page.getTextContent();
+    for (const line of pageLines(content.items)) {
+      const m = UNIT_HEADING.exec(line);
+      if (!m) continue;
+      const no = Number(m[1]);
+      // The heading's own line carries the title; a running header repeats it, so the first wins.
+      const title = String(m[2] || '').replace(/\t/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!title || title.length > 70 || found.has(no)) continue;
+      found.set(no, { no, title, page: n });
+    }
+    page.cleanup();
+    if (onProgress && n % 20 === 0) onProgress(n, read);
+  }
+  try { await doc.destroy(); } catch { /* nothing to do */ }
+  const units = [...found.values()].sort((a, b) => a.no - b.no);
+  return { units, pages, read };
+}
+
 export { FRONT_PAGES };

@@ -37,7 +37,7 @@ const PDF = '/tmp/class8-maths-star.pdf';
   ok(titles[0] === 'Rational Numbers', `chapter 1 is "${titles[0]}"`);
   ok(titles[7] === 'Fundamentals of Geometry', `chapter 8 is "${titles[7]}"`);
   text = await pg.evaluate(() => document.body.innerText);
-  ok(/Read from the first .* pages? of/i.test(text), 'and it says how much of the book it read');
+  ok(/Read from the contents page, in the first .* pages? of/i.test(text), 'and it says it came from the contents page, and how much it read');
   ok(/Check these against the book before saving/i.test(text), 'with the reminder to check them');
   await pg.screenshot({ path: '/tmp/book-read-pdf.png' });
 
