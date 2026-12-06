@@ -48,8 +48,26 @@ const load = async (req, id) => { const i = await Item.findOne({ _id: oid(id), s
 
 exports.meta = wrap('meta', async (req, res) => {
   const schoolId = sid(req); const scope = await S.scopeOf(req);
-  const [topics, subjects, rubrics] = await Promise.all([Item.find({ schoolId, current: true }).select('topic').then((r) => [...new Set(r.map((x) => x.topic).filter(Boolean))].sort()), Subject.find({ schoolId }).select('name code'), Rubric.find({ schoolId, archived: false }).sort({ name: 1 })]);
-  res.json({ kinds: KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] })), bloom: BLOOM, licenses: LICENSES, topics, subjects: subjects.map((s) => ({ _id: s._id, name: s.name })), rubrics: rubrics.map(rubView), admin: !!scope.admin });
+  // The books too, with their chapters. A question carries the book and chapter it belongs to —
+  // that is how a term paper keeps to what a class was actually taught — but the screen had no way
+  // to ask for it, so every question went in untagged and no paper could ever find one.
+  const Textbook = require('../models/Textbook');
+  const [topics, subjects, rubrics, books] = await Promise.all([
+    Item.find({ schoolId, current: true }).select('topic').then((r) => [...new Set(r.map((x) => x.topic).filter(Boolean))].sort()),
+    Subject.find({ schoolId }).select('name code'),
+    Rubric.find({ schoolId, archived: false }).sort({ name: 1 }),
+    Textbook.find({ schoolId, state: { $ne: 'Retired' } }).select('series edition subjectId standard chapters state').sort({ series: 1, edition: 1 }),
+  ]);
+  res.json({
+    kinds: KINDS.map((k) => ({ key: k, label: KIND_LABEL[k] })), bloom: BLOOM, licenses: LICENSES, topics,
+    subjects: subjects.map((s) => ({ _id: s._id, name: s.name })),
+    books: books.map((b) => ({
+      _id: b._id, subjectId: b.subjectId, standard: b.standard, state: b.state,
+      label: `${b.series}${b.edition ? ` (${b.edition})` : ''} \u2014 class ${b.standard}`,
+      chapters: (b.chapters || []).map((c) => ({ no: c.no, title: c.title })),
+    })),
+    rubrics: rubrics.map(rubView), admin: !!scope.admin,
+  });
 });
 
 exports.list = wrap('list', async (req, res) => {

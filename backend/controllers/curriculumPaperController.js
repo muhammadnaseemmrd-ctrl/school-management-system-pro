@@ -76,6 +76,30 @@ exports.draft = wrap('draft', async (req, res) => {
   const items = await pool(schoolId, textbookId, subjectId, asked);
   const drawn = draw(plan, items, seed);
 
+  // When nothing could be placed, say why rather than reporting a shortfall and leaving the person
+  // to guess. A paper finds its questions by the book and chapter written on each question, and a
+  // question saved without those is invisible here however many of them the bank holds — which is
+  // what an empty paper almost always means.
+  let why = '';
+  if (!drawn.items.length) {
+    const [anyForBook, anyForSubject, total] = await Promise.all([
+      Item.countDocuments({ schoolId, textbookId, current: true, state: 'Active' }),
+      Item.countDocuments({ schoolId, subjectId, current: true, state: 'Active' }),
+      Item.countDocuments({ schoolId, current: true }),
+    ]);
+    const chapters = `chapter${asked.length === 1 ? '' : 's'} ${asked.join(', ')}`;
+    if (!total) {
+      why = 'The question bank is empty. Add questions under Quizzes & exams → Question bank, give each one this book and chapter, and make it active.';
+    } else if (!anyForBook) {
+      const draftsForSubject = await Item.countDocuments({ schoolId, subjectId, current: true, state: 'Draft' });
+      why = anyForSubject
+        ? `There are ${anyForSubject} active question${anyForSubject === 1 ? '' : 's'} for this subject, but none of them says which book and chapter it belongs to, so none can be put on a paper. Open each one in the question bank and set its book and chapter.`
+        : `No active question in the bank belongs to this book.${draftsForSubject ? ` ${draftsForSubject} question${draftsForSubject === 1 ? ' is' : 's are'} still a draft for this subject — a draft is never used on a paper, so make them active.` : ''} Add questions for ${chapters} and set the book and chapter on each.`;
+    } else {
+      why = `There are questions for this book, but none for ${chapters}. Add some, or draw the paper from the chapters that do have questions.`;
+    }
+  }
+
   const subject = await Subject.findOne({ _id: subjectId, schoolId }).select('name');
   const title = str(b.title, 160) || `${subject?.name || 'Paper'} — ${cls.standard}-${cls.division} — ${str(b.term, 60) || 'First term'}`;
 
@@ -89,7 +113,8 @@ exports.draft = wrap('draft', async (req, res) => {
   res.status(201).json({
     paper: paperView(doc, true),
     plan: { sections: plan.sections.map((s) => ({ id: s.id, label: s.label, count: s.count, marks: s.marks })) },
-    note: P.shortfallSentence(drawn.shortfall, plan.sections),
+    note: why || P.shortfallSentence(drawn.shortfall, plan.sections),
+    empty: !drawn.items.length,
   });
 });
 

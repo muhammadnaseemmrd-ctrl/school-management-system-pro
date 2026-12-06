@@ -69,6 +69,62 @@ module.exports = async ({ call, expect, log, tokens }) => {
   log((retopped.chapters.find((c) => c.no === 1).topics || []).length === 3, 'and come back as a list of three');
 
   await call('DELETE', `/curriculum/books/${withPdf._id}`, A);
+
+  /* ── why a paper comes out empty, and what it says about it ──
+   *
+   * A paper finds its questions by the book and chapter written on each question. A question saved
+   * without those is invisible here however good it is — and for a long time no screen asked for
+   * them, so every bank was full of questions no paper could ever use and the only sign of it was
+   * a paper worth nought marks. The draft now says which of the three things is actually wrong.
+   */
+  const Item = require('../models/QuestionItem');
+  const emptyBook = (await call('POST', '/curriculum/books', A, {
+    series: `Empty ${stamp}`, subjectId: subject._id, standard: String(cls.standard),
+    chapters: [{ no: 1, title: 'The only chapter' }],
+  })).data.book;
+  await call('POST', `/curriculum/books/${emptyBook._id}/activate`, A);
+  await call('PUT', '/curriculum/coverage', A, { classId: cls._id, subjectId: subject._id, textbookId: emptyBook._id, chapterNo: 1, status: 'taught' });
+
+  const bare = await expect('a paper can still be drafted with nothing in the bank for it',
+    call('POST', '/curriculum/papers/draft', A, { classId: cls._id, subjectId: subject._id, textbookId: emptyBook._id, chapters: [1], totalMarks: 20 }), [201]);
+  log(bare.data.empty === true, 'and it comes back marked as empty');
+  log(/book and chapter|question bank is empty|belongs to this book/i.test(bare.data.note || ''),
+    `with a reason that names the real cause: "${String(bare.data.note || '').slice(0, 120)}…"`);
+  log(bare.data.paper.totalMarks === 0, 'the paper itself is worth nothing, which is what the reason explains');
+
+  // the bank can be asked for the books, which is what the question form needs to offer them
+  const bankMeta = (await expect('the question bank screen is told about the books', call('GET', '/assess/bank/meta', A))).data;
+  log(Array.isArray(bankMeta.books) && bankMeta.books.length > 0, `so a question can be put against one (${(bankMeta.books || []).length} books offered)`);
+  const offered = (bankMeta.books || []).find((b) => String(b._id) === String(emptyBook._id));
+  log(offered && offered.chapters.length === 1 && offered.chapters[0].title === 'The only chapter', 'each with its chapters, so the chapter can be chosen too');
+  log(offered && /class /.test(offered.label), `and a label that says which class it is for ("${offered?.label}")`);
+
+  // a question tagged to the book and chapter, and made active, does reach the paper
+  const q = (await expect('a question is written for that chapter', call('POST', '/assess/bank', A, {
+    kind: 'mcq', stem: 'What is 2 + 2?', marks: 2, subjectId: subject._id, textbookId: emptyBook._id, chapterNo: 1,
+    options: [{ id: 'a', text: '3' }, { id: 'b', text: '4', correct: true }],
+  }), [201])).data.item;
+  log(String(q.textbookId) === String(emptyBook._id) && q.chapterNo === 1, 'and it keeps the book and chapter it was given');
+  log(q.state === 'Draft', 'a new question starts as a draft');
+
+  const stillEmpty = await call('POST', '/curriculum/papers/draft', A, { classId: cls._id, subjectId: subject._id, textbookId: emptyBook._id, chapters: [1], totalMarks: 20 });
+  log(stillEmpty.data.empty === true, 'a draft question is still not used on a paper');
+  log(/draft/i.test(stillEmpty.data.note || ''), `and the reason says so: "${String(stillEmpty.data.note || '').slice(0, 110)}…"`);
+
+  await expect('the question is made active', call('POST', `/assess/bank/${q._id}/activate`, A));
+  const filled = await expect('and now the paper has something on it',
+    call('POST', '/curriculum/papers/draft', A, { classId: cls._id, subjectId: subject._id, textbookId: emptyBook._id, chapters: [1], totalMarks: 20 }), [201]);
+  log(!filled.data.empty, 'the paper is no longer empty');
+  log(filled.data.paper.questionCount > 0, `it carries ${filled.data.paper.questionCount} question(s)`);
+  log(filled.data.paper.totalMarks > 0, `and is worth ${filled.data.paper.totalMarks} marks`);
+
+  // and the same question with its book taken off disappears from papers again
+  await call('PUT', `/assess/bank/${q._id}`, A, { textbookId: null, chapterNo: null });
+  const lost = await call('POST', '/curriculum/papers/draft', A, { classId: cls._id, subjectId: subject._id, textbookId: emptyBook._id, chapters: [1], totalMarks: 20 });
+  log(lost.data.empty === true, 'taking the book off a question hides it from papers again');
+  log(/book and chapter/i.test(lost.data.note || ''), 'and the reason says exactly that');
+
+  await Item.deleteOne({ _id: q._id });
   await expect('a teacher cannot record a book', call('POST', '/curriculum/books', T, { series: `Teacher ${stamp}`, subjectId: subject._id, standard: '1', chapters }), [403]);
 
   await expect('a book goes into use', call('POST', `/curriculum/books/${made._id}/activate`, A));
