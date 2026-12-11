@@ -10,7 +10,25 @@ const MODELS = { admin: 'User', teacher: 'Teacher', student: 'Student', parent: 
 const modelOf = (role) => (MODELS[role] ? require(`../models/${MODELS[role]}`) : null);
 const trustedUrl = (u) => typeof u === 'string' && (/^\/api\/files\/stored\/[a-f0-9]{24}\/[a-f0-9]+$/.test(u) || /^https:\/\/res\.cloudinary\.com\//.test(u) || /^https?:\/\/[^/]+\/api\/files\/stored\/[a-f0-9]{24}\/[a-f0-9]+$/.test(u));
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
-const CATEGORIES = ['ID card', 'Birth certificate', 'Certificate', 'Marksheet', 'Medical', 'Address proof', 'CV / Resume', 'Photo', 'Other'];
+// What each kind of person actually has to file. One list for everybody offered a teacher a place
+// to put a birth certificate and a marksheet, and offered a nine year old a place to put a CV —
+// so the list that matters to the person was buried among half a dozen that never would.
+// The names are what a school would say, not what a database would.
+const BY_ROLE = {
+  teacher: ['CV / Resume', 'Degree or diploma', 'Teaching certificate', 'Experience letter', 'Reference letter',
+    'ID card', 'Police clearance', 'Medical', 'Address proof', 'Photo', 'Contract', 'Other'],
+  student: ['Previous school leaving certificate', 'Previous school result card', 'Birth certificate',
+    'Character certificate', 'Transfer certificate', 'Domicile', 'Vaccination record', 'Medical',
+    'Father or guardian ID card', 'Address proof', 'Photo', 'Other'],
+  parent: ['ID card', 'Address proof', 'Income certificate', 'Guardianship or custody paper',
+    'Fee payment proof', 'Photo', 'Other'],
+  admin: ['CV / Resume', 'Degree or diploma', 'Experience letter', 'ID card', 'Police clearance',
+    'Contract', 'Address proof', 'Photo', 'Other'],
+};
+const categoriesFor = (role) => BY_ROLE[role] || BY_ROLE.admin;
+// Every category any role may use. A document filed before this list changed keeps its old
+// category, so what may be stored is wider than what a given role is offered today.
+const ALL_CATEGORIES = [...new Set(Object.values(BY_ROLE).flat())];
 
 const shape = (doc, role) => {
   const o = doc.toObject ? doc.toObject() : doc;
@@ -37,7 +55,7 @@ router.get('/me', async (req, res) => {
     if (!Model) return res.status(400).json({ message: 'Not available for this account' });
     const doc = await Model.findById(req.user.userId).select('-password -refreshTokens');
     if (!doc) return res.status(404).json({ message: 'Profile not found' });
-    res.json({ profile: shape(doc, req.user.role), categories: CATEGORIES });
+    res.json({ profile: shape(doc, req.user.role), categories: categoriesFor(req.user.role) });
   } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
@@ -74,7 +92,7 @@ router.post('/me/documents', async (req, res) => {
     if (!trustedUrl(url)) return res.status(400).json({ message: 'Please upload the file first' });
     const doc = await Model.findById(req.user.userId).select('uploadedDocuments');
     if ((doc.uploadedDocuments || []).length >= 25) return res.status(400).json({ message: 'You can keep up to 25 documents. Delete an old one first.' });
-    doc.uploadedDocuments.push({ title: clip(title, 80), category: CATEGORIES.includes(category) ? category : 'Other', url, fileName: clip(fileName, 120) });
+    doc.uploadedDocuments.push({ title: clip(title, 80), category: ALL_CATEGORIES.includes(category) ? category : 'Other', url, fileName: clip(fileName, 120) });
     await doc.save({ validateBeforeSave: false });
     res.status(201).json({ message: 'Document saved', documents: shape(doc, req.user.role).documents });
   } catch (e) { res.status(500).json({ message: e.message }); }

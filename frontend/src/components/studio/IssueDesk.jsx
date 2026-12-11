@@ -37,21 +37,30 @@ export function IssueDesk({ catalog, onIssued }) {
   const tpls = useGet('/studio/templates'); const [tplId, setTplId] = useState(''); const [q, setQ] = useState(''); const [classId, setClassId] = useState(''); const [classes, setClasses] = useState([]);
   const [subjects, setSubjects] = useState({ rows: [], terms: [], loading: false }); const [picked, setPicked] = useState([]); const [custom, setCustom] = useState({}); const [term, setTerm] = useState(''); const [validUntil, setValidUntil] = useState(''); const [locale, setLocale] = useState('en'); const [busy, setBusy] = useState(false); const [result, setResult] = useState(null);
   const live = (tpls.data?.templates || []).filter((t) => t.liveVersion && !t.archived);
-  const tpl = live.find((t) => t._id === tplId); const fam = tpl && catalog.families.find((f) => f.key === tpl.family); const subj = fam?.subject;
+  const tpl = live.find((t) => t._id === tplId); const fam = tpl && catalog.families.find((f) => f.key === tpl.family);
+  // Who this design is made out to. A certificate or a letter goes to a student or to a member of
+  // staff, and the design says which by the fields it uses; the family's own default is only right
+  // for the families that have one answer. Reading the default here is what put the student list
+  // in front of someone issuing a staff award.
+  const choices = tpl?.subjectChoices?.length ? tpl.subjectChoices : (fam?.subject ? [fam.subject] : []);
+  const [madeOutTo, setMadeOutTo] = useState('');
+  const subj = tpl?.subjectType || madeOutTo || (choices.length === 1 ? choices[0] : fam?.subject);
+  const mustChoose = !tpl?.subjectType && choices.length > 1 && !madeOutTo && subj !== 'custom';
+  const KIND_LABEL = { student: 'Students', teacher: 'Staff', custom: 'Nobody in particular' };
   const customFields = Object.entries(fam?.fields || {}).filter(([k]) => k.startsWith('custom.')).map(([k, f]) => [k.slice(7), f]);
   useEffect(() => { apiClient.get('/classes', { params: { limit: 200 } }).then((r) => setClasses(r.data.classes || [])).catch(() => {}); }, []);
   useEffect(() => {
-    if (!tpl || subj === 'custom') { setSubjects({ rows: [], terms: [], loading: false }); return undefined; }
-    setSubjects((s) => ({ ...s, loading: true })); const h = setTimeout(() => apiClient.get('/studio/subjects', { params: { family: tpl.family, q, classId: classId || undefined } }).then((r) => setSubjects({ rows: r.data.subjects, terms: r.data.terms, loading: false })).catch(() => setSubjects({ rows: [], terms: [], loading: false })), 250);
+    if (!tpl || subj === 'custom' || mustChoose) { setSubjects({ rows: [], terms: [], loading: false }); return undefined; }
+    setSubjects((s) => ({ ...s, loading: true })); const h = setTimeout(() => apiClient.get('/studio/subjects', { params: { family: tpl.family, subjectType: subj || undefined, q, classId: classId || undefined } }).then((r) => setSubjects({ rows: r.data.subjects, terms: r.data.terms, loading: false })).catch(() => setSubjects({ rows: [], terms: [], loading: false })), 250);
     return () => clearTimeout(h);
-  }, [tplId, q, classId]); // eslint-disable-line
-  useEffect(() => { setPicked([]); setCustom({}); setTerm(''); }, [tplId]);
+  }, [tplId, q, classId, subj]); // eslint-disable-line
+  useEffect(() => { setPicked([]); setCustom({}); setTerm(''); setMadeOutTo(''); }, [tplId]);
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const needsCitation = tpl?.family === 'certificate' && ['completion', 'merit', 'appreciation'].includes(tpl.kind);
   const needTerm = ['reportCard', 'transcript'].includes(tpl?.family);
-  const ready = tpl && (subj === 'custom' || picked.length) && (!needsCitation || (custom.citation || '').trim()) && (!needTerm || term);
+  const ready = tpl && !mustChoose && (subj === 'custom' || picked.length) && (!needsCitation || (custom.citation || '').trim()) && (!needTerm || term);
   const go = async () => {
-    setBusy(true); const r = await call(() => apiClient.post('/studio/issue', { templateId: tplId, subjectIds: picked, custom, term: term || undefined, validUntil: validUntil || undefined, locale }));
+    setBusy(true); const r = await call(() => apiClient.post('/studio/issue', { templateId: tplId, subjectIds: picked, subjectType: subj && subj !== 'custom' ? subj : undefined, custom, term: term || undefined, validUntil: validUntil || undefined, locale }));
     setBusy(false); if (r) { setResult(r.data); setPicked([]); onIssued?.(); }
   };
   return (
@@ -62,6 +71,28 @@ export function IssueDesk({ catalog, onIssued }) {
           <Field label="Language"><select className={inputCls} value={locale} onChange={(e) => setLocale(e.target.value)}><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></Field>
           <Field label="Valid until (optional)"><input type="date" className={inputCls} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} /></Field>
         </div>
+        {tpl && choices.length > 1 && subj !== 'custom' && (
+          <div className="mt-3 rounded-lg bg-[#f7f6f2] p-3">
+            <p className="text-xs font-black text-[#1b2837]">Made out to</p>
+            {tpl.subjectType ? (
+              <p className="mt-0.5 text-xs text-[#3b4a5c]">
+                {KIND_LABEL[tpl.subjectType]} — this design prints a {tpl.subjectType === 'teacher' ? 'staff member\u2019s' : 'student\u2019s'} name, so that is the list below.
+              </p>
+            ) : (
+              <>
+                <p className="mt-0.5 text-xs text-[#3b4a5c]">This design names nobody in particular, so say who it is for.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {choices.map((c) => (
+                    <button key={c} type="button" onClick={() => setMadeOutTo(c)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${madeOutTo === c ? 'bg-[#2a5cac] text-white' : 'border border-[#e3e7e7] bg-white text-[#2a5cac] hover:bg-[#2a5cac]/5'}`}>
+                      {KIND_LABEL[c] || c}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
         {tpl && fam?.singleton && <p className="mt-3 rounded-lg bg-[#f7f6f2] p-2 text-xs text-[#3b4a5c]">A person can hold one valid {fam.label.toLowerCase()} at a time. To issue a new one, replace the old one from the Issued documents list.</p>}
       </Card>
       {tpl && (

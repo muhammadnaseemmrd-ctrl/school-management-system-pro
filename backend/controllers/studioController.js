@@ -90,7 +90,19 @@ exports.listTemplates = wrap(async (req, res) => {
   // preview=1 adds the live front side of each design so the gallery can draw thumbnails in one request
   let previews = new Map();
   if (req.query.preview === '1') { const ids = list.map((t) => t.liveVersionId).filter(Boolean); (await Version.find({ schoolId, _id: { $in: ids } })).forEach((v) => previews.set(String(v._id), v)); }
-  res.json({ templates: list.map((t) => ({ ...tplView(t), open: by.get(String(t._id)) ? { state: by.get(String(t._id)).state, version: by.get(String(t._id)).version, _id: by.get(String(t._id))._id } : null, ...(previews.get(String(t.liveVersionId)) ? { preview: { paper: previews.get(String(t.liveVersionId)).layout.paper, side: previews.get(String(t.liveVersionId)).layout.sides[0], theme: previews.get(String(t.liveVersionId)).theme || {} } } : {}) })) });
+
+  // Who each design is made out to. A certificate or a letter can be written to a student or to a
+  // member of staff, and only the design itself knows which — so the issue desk is told, rather
+  // than falling back to the family's default and offering the student list for a staff award.
+  const A = require('../utils/studio/audience');
+  const liveIds = list.filter((t) => t.liveVersionId && F.subjectsOf(t.family).length > 1).map((t) => t.liveVersionId);
+  const layouts = new Map();
+  if (liveIds.length) (await Version.find({ schoolId, _id: { $in: liveIds } }).select('layout')).forEach((v) => layouts.set(String(v._id), v.layout));
+  const audienceOf = (t) => ({
+    subjectType: A.subjectTypeOf(t.family, layouts.get(String(t.liveVersionId))),
+    subjectChoices: F.subjectsOf(t.family),
+  });
+  res.json({ templates: list.map((t) => ({ ...tplView(t), ...audienceOf(t), open: by.get(String(t._id)) ? { state: by.get(String(t._id)).state, version: by.get(String(t._id)).version, _id: by.get(String(t._id))._id } : null, ...(previews.get(String(t.liveVersionId)) ? { preview: { paper: previews.get(String(t.liveVersionId)).layout.paper, side: previews.get(String(t.liveVersionId)).layout.sides[0], theme: previews.get(String(t.liveVersionId)).theme || {} } } : {}) })) });
 });
 
 const loadTpl = async (req, id) => { const t = await DocTemplate.findOne({ _id: oid(id), schoolId: sid(req) }); return t; };

@@ -20,6 +20,11 @@ exports.putSettings = async (req, res) => {
     const b = req.body || {}; const cur = await settings(req.user.schoolId); const next = { ...cur };
     for (const k of ['annual', 'sick', 'casual', 'lateGraceMinutes', 'maxAdvanceMultiple']) if (b[k] !== undefined) { const n = whole(b[k]); if (!(n >= 0 && n <= 366)) return res.status(400).json({ message: `${k} must be a whole number from 0 to 366.` }); next[k] = n; }
     if (b.overtimeMultiplier !== undefined) { const n = Number(b.overtimeMultiplier); if (!(n >= 1 && n <= 4)) return res.status(400).json({ message: 'The overtime multiplier is between 1 and 4.' }); next.overtimeMultiplier = n; }
+    // Whether the person who recorded a thing may also sign it off. Two pairs of eyes on wage
+    // money is the safer rule and stays the default; a small office where one person does both is
+    // a real school, and the rule used to leave them unable to approve anything at all. Your own
+    // pay and your own leave are refused either way — that is not what this turns off.
+    if (b.selfApproval !== undefined) next.selfApproval = b.selfApproval === true || b.selfApproval === 'true';
     await AppSetting.updateOne({ key: `hr:${req.user.schoolId}` }, { $set: { value: next } }, { upsert: true }); await audit(req, { action: 'hr.settings', entityType: 'AppSetting', entityId: 'hr', schoolId: req.user.schoolId, detail: next }); res.json({ settings: next });
   } catch (e) { fail(res, e); }
 };
@@ -35,19 +40,39 @@ exports.leaveBalances = leaveBalances;
 // Separating asking from deciding. Whoever recorded a request cannot also approve it, and nobody
 // approves their own. A school with a single administrator cannot find a second pair of eyes, so
 // that case is allowed and written down as such rather than quietly ignored.
-const soleAdmin = async (schoolId) => (await require('../models/User').countDocuments({ schoolId, role: 'admin', isActive: { $ne: false } })) <= 1;
+const User = require('../models/User');
+const soleAdmin = async (schoolId) => (await User.countDocuments({ schoolId, role: 'admin', isActive: { $ne: false } })) <= 1;
+
+// "Another administrator must decide" never said which, so nobody knew whether anyone could. The
+// refusal now names them, because a rule you cannot act on reads as a broken screen.
+const otherAdmins = async (schoolId, meId) => {
+  const rows = await User.find({ schoolId, role: 'admin', isActive: { $ne: false } }).select('name email').limit(6);
+  return rows.filter((u) => String(u._id) !== String(meId)).map((u) => u.name || u.email).filter(Boolean);
+};
+const andList = (names) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`);
+
 const { sendFailure } = require('../utils/httpError');
 const checkChecker = async (req, { requestedBy, employeeId, what }) => {
   const sid = req.user.schoolId;
   const meId = String(req.user.userId);
+
+  // Your own pay or your own leave is the one thing no setting unlocks. Recording something for
+  // somebody else and signing it off is a question of how a small office works; signing off your
+  // own money is not, whoever asks.
   if (employeeId) {
     const mine = await Employee.findOne({ schoolId: sid, _id: employeeId }).select('teacherId');
     const staffUser = mine && mine.teacherId ? String(mine.teacherId) : null;
     if (staffUser && staffUser === meId) return { error: `You cannot approve your own ${what}. Another administrator must decide.` };
   }
+
   if (requestedBy && String(requestedBy) === meId) {
     if (await soleAdmin(sid)) return { sole: true };
-    return { error: `The person who recorded this ${what} cannot approve it. Another administrator must decide.` };
+    if ((await settings(sid)).selfApproval === true) return { sole: true };
+    const names = await otherAdmins(sid, meId);
+    const who = names.length
+      ? `${andList(names)} can approve it.`
+      : 'Add a second administrator, or allow it in Settings.';
+    return { error: `You recorded this ${what}, so by this school's rules somebody else signs it off. ${who}` };
   }
   return {};
 };

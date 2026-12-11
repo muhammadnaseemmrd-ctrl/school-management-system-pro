@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import apiClient from '../utils/apiClient';
 import { compressImage } from '../utils/imageCompress';
 import { openProxiedFile } from '../utils/fileProxy';
+import FileActions from './FileActions';
 import { useLang } from '../i18n/LanguageContext';
 
 const inputCls = 'w-full rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#2a5cac]';
@@ -179,6 +180,7 @@ const ProfileEditor = () => {
             <div key={d._id} className="flex items-center gap-3 rounded-xl border border-[#e3e7e7] bg-white px-3 py-2.5">
               <FileText className="h-5 w-5 shrink-0 text-[#2a5cac]" />
               <button onClick={() => openProxiedFile(d.url)} className="min-w-0 flex-1 text-start"><p className="truncate text-sm font-bold text-[#1b2837]">{d.title}</p><p className="text-[11px] text-[#5b6b7b]">{d.category} · {new Date(d.uploadedAt).toLocaleDateString()}</p></button>
+              <FileActions url={d.url} name={d.fileName || d.title} size="sm" />
               <button onClick={() => delDoc(d)} className="rounded-lg p-1.5 text-[#be123c] hover:bg-[#fff1f2]"><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}

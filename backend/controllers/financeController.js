@@ -534,6 +534,59 @@ exports.myFamily = async (req, res) => {
   } catch (e) { fail(res, e); }
 };
 
+// Money in, month by month.
+//
+// The overview showed one figure for the year, which answers "how much have we collected" and not
+// "are we collecting". A school wants the second: a quiet month shows up only against the months
+// either side of it. Built from the payments themselves — real amounts on real dates, confirmed
+// only, less anything refunded — rather than from the quarterly paid/unpaid flags, which carry no
+// date at all and so cannot be put on a month.
+exports.monthlyCollection = async (req, res) => {
+ try {
+  const schoolId = req.user.schoolId;
+  const months = Math.max(1, Math.min(24, Number(req.query.months) || 12));
+
+  // Months are counted in the school's own timezone: a payment taken at nine in the evening in
+  // Karachi belongs to that day's month, not to the next one because the server runs on UTC.
+  const tz = (await School.findById(schoolId).select('timezone'))?.timezone || process.env.DEFAULT_TIMEZONE || 'UTC';
+  const { nowInTz } = require('../utils/time');
+  const monthKey = (d) => nowInTz(tz, d).dateKey.slice(0, 7);
+
+  const todayKey = nowInTz(tz).dateKey;
+  const [y, m] = todayKey.split('-').map(Number);
+  const buckets = [];
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    buckets.push({ month: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`, total: 0, count: 0 });
+  }
+  const by = new Map(buckets.map((b) => [b.month, b]));
+
+  // A window wide enough for the oldest bucket, with a day either side for the timezone shift.
+  const from = new Date(Date.UTC(y, m - months, 1) - 36 * 60 * 60 * 1000);
+  const rows = await Payment.find({ schoolId, status: 'Confirmed', receivedAt: { $gte: from } }).select('amount refunded receivedAt');
+  for (const p of rows) {
+    const b = by.get(monthKey(p.receivedAt));
+    if (!b) continue;                                   // a day either side of the window
+    b.total += Math.max(0, (p.amount || 0) - (p.refunded || 0));
+    b.count += 1;
+  }
+
+  const label = (key) => {
+    const [yy, mm] = key.split('-').map(Number);
+    return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mm - 1]} ${String(yy).slice(2)}`;
+  };
+  const everTook = rows.length ? true : (await Payment.countDocuments({ schoolId, status: 'Confirmed' })) > 0;
+  res.json({
+    months: buckets.map((b) => ({ ...b, label: label(b.month) })),
+    total: buckets.reduce((t, b) => t + b.total, 0),
+    best: buckets.reduce((a, b) => (b.total > (a?.total || 0) ? b : a), null),
+    // No payment has ever been taken through the finance module, so an empty chart would be
+    // reporting nothing rather than reporting zero. The screen says which it is.
+    everTook,
+  });
+ } catch (e) { res.status(500).json({ message: e.message }); }
+};
+
 exports.overview = async (req, res) => {
   try {
     const sid = req.user.schoolId; const [invs, pays, lines, pend, sess] = await Promise.all([Invoice.find({ schoolId: sid, status: { $ne: 'Void' } }).select('total adjusted paid status dueDate'), Payment.find({ schoolId: sid, status: 'Confirmed' }).select('amount refunded allocations'), Line.find({ schoolId: sid, status: 'Unmatched' }).select('amount'), Adjustment.countDocuments({ schoolId: sid, status: 'Requested' }), Session.find({ schoolId: sid, status: 'Open' })]);

@@ -89,35 +89,15 @@ exports.forPerson = wrap(async (req, res) => {
   // A certificate or a letter can be made out to a student or to a member of staff, and the
   // design decides which by the fields it uses. Offering a teacher a design that prints
   // {{student.name}} would hand them a certificate with a blank name on it, so a design is only
-  // offered to a kind of person it can actually be filled in for. A design that names neither —
-  // a plain letterhead-style certificate — suits anyone.
-  const subjectFieldsUsed = (layout) => {
-    const out = new Set();
-    for (const side of (layout && Array.isArray(layout.sides) ? layout.sides : [])) {
-      for (const l of (Array.isArray(side.layers) ? side.layers : [])) {
-        for (const k of [...F.fieldsIn(l.text), ...F.fieldsIn(l.textUr), ...(l.field ? [l.field] : []), ...(l.value ? F.fieldsIn(l.value) : [])]) {
-          if (k.startsWith('student.')) out.add('student');
-          if (k.startsWith('staff.')) out.add('teacher');
-        }
-      }
-    }
-    return out;
-  };
+  // offered to a kind of person it can actually be filled in for. See utils/studio/audience.
+  const A = require('../utils/studio/audience');
   const shared = rows.filter((t) => t.liveVersionId && F.subjectsOf(t.family).length > 1);
   const liveOf = new Map();
   if (shared.length) {
     const vers = await Version.find({ schoolId: school, _id: { $in: shared.map((t) => t.liveVersionId) } }).select('layout');
     for (const v of vers) liveOf.set(String(v._id), v);
   }
-  const fitsThisPerson = (t) => {
-    if (F.subjectsOf(t.family).length === 1) return true;          // the family already decides
-    const v = t.liveVersionId && liveOf.get(String(t.liveVersionId));
-    if (!v) return true;                                            // not approved yet: listed as a draft anyway
-    const used = subjectFieldsUsed(v.layout);
-    if (!used.size) return true;                                    // names nobody in particular
-    return used.has(kind);
-  };
-  const usable = rows.filter(fitsThisPerson);
+  const usable = rows.filter((t) => A.suitsPerson(t.family, (liveOf.get(String(t.liveVersionId)) || {}).layout, kind));
   const Issuance = require('../models/DocIssuance');
   const already = await Issuance.find({ schoolId: school, subjectId: oid(id) }).sort({ issuedAt: -1 }).limit(50);
 

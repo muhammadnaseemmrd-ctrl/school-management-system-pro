@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import MonthlyCollection from '../../components/admin/MonthlyCollection';
+import DateSheet from '../../components/admin/DateSheet';
 import { tabFromHash } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import { Accessibility, Inbox, 
@@ -1817,6 +1819,8 @@ const AdminDashboard = () => {
                 </div>
 
 
+                <MonthlyCollection />
+
                 {/* FEE COLLECTION CIRCULAR WIDGET */}
                 {(() => {
                   // totalExpected = sum of all fee structure annual amounts configured
@@ -2724,6 +2728,10 @@ const AdminDashboard = () => {
             {/* EXAMS DIRECTORY TAB */}
             {activeTab === 'exams' && (
               <div className="space-y-6">
+                {/* Every piece of a date sheet was already on these exam rows; what was missing was
+                    a way to group a term's papers and show them to the school. */}
+                <DateSheet classes={classes} subjects={subjects} />
+
                 {/* Header */}
                 <div className="rounded-2xl border border-[#e3e7e7] bg-[#ffffff] p-6 shadow-sm flex justify-between items-center flex-wrap gap-4">
                   <div>

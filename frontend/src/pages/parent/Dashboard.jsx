@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import DateSheetView from '../../components/DateSheetView';
 import { canonicalTab } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import { Compass, Bell, CalendarDays, Home, Lock, AlertTriangle, ChevronRight, ChevronLeft, Wallet, Paperclip, Pin, ExternalLink, FileText, ClipboardList, MessageSquare, HeartPulse, ShieldCheck, Library, BusFront } from 'lucide-react';
@@ -24,6 +25,7 @@ import RichText, { extractLinks } from '../../components/RichText';
 import usePlan from '../../utils/usePlan';
 import ProfileEditor from '../../components/ProfileEditor';
 import { openProxiedFile } from '../../utils/fileProxy';
+import FileActions from '../../components/FileActions';
 
 const Card = ({ className = '', children }) => (
   <div className={`rounded-3xl border border-[#e3e7e7] bg-[#ffffff] p-5 shadow-sm ${className}`}>{children}</div>
@@ -237,7 +239,7 @@ const ParentDashboard = () => {
             )}
 
             {tab === 'documents' && <MyDocuments />}
-            {tab === 'timetable' && (<div className="space-y-4"><Switcher />{childId ? <FamilyTimetable key={childId} classId={child?.classId?._id || child?.classId} className={classLabel(child?.classId)} /> : <Card><p>{t('No child selected.')}</p></Card>}</div>)}
+            {tab === 'timetable' && (<div className="space-y-4"><Switcher /><DateSheetView />{childId ? <FamilyTimetable key={childId} classId={child?.classId?._id || child?.classId} className={classLabel(child?.classId)} /> : <Card><p>{t('No child selected.')}</p></Card>}</div>)}
             {tab === 'quizzes' && <FamilyQuizResults />}
             {tab === 'nursery' && <FamilyNursery />}
             {tab === 'messages' && <FamilyMessages />}
@@ -287,7 +289,10 @@ const ParentDashboard = () => {
                               <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[#c9d6ea] bg-[#eef2f8] px-3 py-1.5 text-xs font-black text-[#2a5cac] hover:bg-[#dde7f5]"><ExternalLink className="h-3.5 w-3.5" />{t('Open link')}</a>
                             ))}
                             {(n.attachments || []).map((u) => (
-                              <button key={u} onClick={() => openProxiedFile(u)} className="inline-flex items-center gap-1.5 rounded-full border border-[#e3e7e7] bg-white px-3 py-1.5 text-xs font-black text-[#2a5cac] hover:bg-[#f7f6f2]"><Paperclip className="h-3.5 w-3.5" />{fileName(u)}</button>
+                              <span key={u} className="inline-flex items-center gap-1.5 rounded-full border border-[#e3e7e7] bg-white px-3 py-1.5 text-xs font-black text-[#2a5cac]">
+                                <Paperclip className="h-3.5 w-3.5" />{fileName(u)}
+                                <FileActions url={u} name={fileName(u)} size="sm" />
+                              </span>
                             ))}
                           </div>
                         )}

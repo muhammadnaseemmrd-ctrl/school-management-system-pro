@@ -202,13 +202,23 @@ exports.submitHomework = async (req, res) => {
     );
 
     if (submissionExists) {
+      // Once a teacher has marked it, the work is the thing that was marked. A student who could
+      // swap the file afterwards could change what the mark refers to.
+      if (submissionExists.marks !== undefined && submissionExists.marks !== null) {
+        return res.status(409).json({ message: 'This has already been marked, so it cannot be changed. Ask your teacher if you need to send something else.' });
+      }
       if (reasonForMissing) {
         submissionExists.reasonForMissing = reasonForMissing;
         submissionExists.status = 'Not Submitted';
       } else {
+        // Replacing a file the student sent earlier, so the count of who has handed in does not
+        // move; only the first hand-in adds to it.
+        const first = !submissionExists.fileUrl;
         submissionExists.fileUrl = fileUrl;
         submissionExists.submittedDate = new Date();
+        submissionExists.reasonForMissing = '';
         submissionExists.status = new Date() <= new Date(homework.dueDate) ? 'Submitted' : 'Late';
+        if (first) homework.submittedCount += 1;
       }
     } else {
       if (reasonForMissing) {

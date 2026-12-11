@@ -39,6 +39,7 @@ import OmrDesk from '../../components/omr/OmrDesk';
 import TeacherTimetableDesk from '../../components/timetable/TeacherTimetableDesk';
 import TeacherToday from '../../components/today/TeacherToday';
 import { openProxiedFile } from '../../utils/fileProxy';
+import FileActions from '../../components/FileActions';
 import { useLang } from '../../i18n/LanguageContext';
 import ClassAttendanceSheet from '../../components/attendance/ClassAttendanceSheet';
 import LearningTools from '../../components/integrations/LearningTools';
@@ -883,15 +884,8 @@ const TeacherDashboard = () => {
                           <p className="text-xs text-[#3b4a5c] bg-[#ffffff] p-3 rounded-xl whitespace-pre-line">{notice.content}</p>
                           {notice.attachments && notice.attachments.length > 0 && notice.attachments[0] && (
                             <div className="pt-2">
-                              <a
-                                href={notice.attachments[0].includes('cloudinary.com') ? notice.attachments[0].replace('/upload/', '/upload/fl_attachment/') : notice.attachments[0]}
-                                download
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-[#2a5cac] hover:underline"
-                              >
-                                <FileText className="h-4 w-4" /> Download Attached Document {isPdf ? '(PDF)' : ''}
-                              </a>
+                              {/* Both, not one: reading the sheet and keeping a copy are different jobs. */}
+                              <FileActions url={notice.attachments[0]} label={`Attached document${isPdf ? ' (PDF)' : ''}`} size="sm" />
                             </div>
                           )}
                         </div>
@@ -1829,16 +1823,7 @@ const TeacherDashboard = () => {
                                         </div>
 
                                         {sub.fileUrl && (
-                                          <p className="text-[11px] text-[#3b4a5c]">
-                                            Submission File:{' '}
-                                            <button
-                                              type="button"
-                                              onClick={() => openProxiedFile(sub.fileUrl)}
-                                              className="underline font-bold text-[#2a5cac] hover:text-[#234c91]"
-                                            >
-                                              View Document
-                                            </button>
-                                          </p>
+                                          <FileActions url={sub.fileUrl} label="Submission file" size="sm" />
                                         )}
 
                                         {sub.reasonForMissing && (

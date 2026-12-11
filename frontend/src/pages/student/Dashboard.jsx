@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import DateSheetView from '../../components/DateSheetView';
 import { tabFromHash } from '../../app/dashboardTabs';
 import useScrollTop from '../../utils/useScrollTop';
 import SidebarNav from '../../components/SidebarNav';
@@ -26,6 +27,7 @@ import usePlan from '../../utils/usePlan';
 import ProfileEditor from '../../components/ProfileEditor';
 import FeesPanel from '../../components/fees/FeesPanel';
 import { openProxiedFile } from '../../utils/fileProxy';
+import FileActions from '../../components/FileActions';
 import { useLang } from '../../i18n/LanguageContext';
 import AttendanceReportView from '../../components/attendance/AttendanceReportView';
 import { StatusChip } from '../../components/attendance/shared';
@@ -570,16 +572,7 @@ const StudentDashboard = () => {
                         <div className="border-t border-[#f7f6f2] pt-3 space-y-2">
                           <p className="text-xs font-bold text-[#2a5cac]">My Submission Detail:</p>
                           {studentSubmission.fileUrl && (
-                            <p className="text-xs text-[#3b4a5c]">
-                              Submitted File:{' '}
-                              <button
-                                type="button"
-                                onClick={() => openProxiedFile(studentSubmission.fileUrl)}
-                                className="underline font-bold text-[#2a5cac] hover:text-[#234c91]"
-                              >
-                                View Document
-                              </button>
-                            </p>
+                            <FileActions url={studentSubmission.fileUrl} label="Submitted file" size="sm" />
                           )}
                           {studentSubmission.reasonForMissing && (
                             <p className="text-xs text-rose-700 italic">
@@ -600,12 +593,23 @@ const StudentDashboard = () => {
                         </div>
                       )}
 
-                      {/* Action Submission (If not submitted/excused yet) */}
-                      {!studentSubmission && (
+                      {/* Handing in, and changing what was handed in.
+                          The server has always accepted a replacement, but this screen hid the
+                          control the moment anything existed — so a student who uploaded the wrong
+                          file, or who logged an excuse and then found time to do the work, had no
+                          way to put it right. The control stays until a teacher marks it. */}
+                      {(!studentSubmission || studentSubmission.marks === undefined || studentSubmission.marks === null) && (
                         <div className="border-t border-[#f7f6f2] pt-3">
-                          {!isPastDue ? (
+                          {studentSubmission && (
+                            <p className="mb-2 text-[11px] text-[#5b6b7b]">
+                              {studentSubmission.fileUrl
+                                ? 'Sent the wrong file? Choose another and it replaces the one above.'
+                                : 'You logged a reason for missing this. You can still hand the work in.'}
+                            </p>
+                          )}
+                          {!isPastDue || studentSubmission?.fileUrl ? (
                             <div className="space-y-2">
-                              <label className="block text-xs font-bold text-[#3b4a5c]">Upload Assignment File *</label>
+                              <label className="block text-xs font-bold text-[#3b4a5c]">{studentSubmission?.fileUrl ? 'Replace my file' : 'Upload Assignment File *'}</label>
                               <input aria-label="Upload Assignment File"
                                 type="file"
                                 onChange={(e) => handleHomeworkUpload(e, hw._id)}
@@ -694,15 +698,8 @@ const StudentDashboard = () => {
                       <p className="text-xs text-[#3b4a5c] bg-[#ffffff] p-3 rounded-xl whitespace-pre-line">{notice.content}</p>
                       {notice.attachments && notice.attachments.length > 0 && notice.attachments[0] && (
                         <div className="pt-2">
-                          <a
-                            href={notice.attachments[0].includes('cloudinary.com') ? notice.attachments[0].replace('/upload/', '/upload/fl_attachment/') : notice.attachments[0]}
-                            download
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[#2a5cac] hover:underline"
-                          >
-                            <FileText className="h-4 w-4" /> Download Attached Document {isPdf ? '(PDF)' : ''}
-                          </a>
+                          {/* Both, not one: reading the sheet and keeping a copy are different jobs. */}
+                          <FileActions url={notice.attachments[0]} label={`Attached document${isPdf ? ' (PDF)' : ''}`} size="sm" />
                         </div>
                       )}
                     </div>
@@ -718,6 +715,7 @@ const StudentDashboard = () => {
         )}
 
         {/* TAB 1.65: MARKS */}
+        {activeSubTab === 'marks' && <div className="mb-6"><DateSheetView title="What is coming up" /></div>}
         {activeSubTab === 'marks' && (
           <div className="space-y-6">
             <div className="rounded-2xl border border-[#e3e7e7] bg-[#ffffff] p-6 shadow-sm">

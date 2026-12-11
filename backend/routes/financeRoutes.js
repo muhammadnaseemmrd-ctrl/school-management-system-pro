@@ -7,6 +7,7 @@ router.get('/me/family', authenticate, authorize('parent'), c.myFamily);
 
 router.use(authenticate, authorize('admin'));
 router.get('/overview', c.overview);
+router.get('/collection/monthly', c.monthlyCollection);
 router.get('/reconcile', c.reconcile);
 router.get('/settings', c.getSettings);
 router.put('/settings', c.putSettings);

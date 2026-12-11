@@ -12,7 +12,11 @@ router.get('/stored/:id/:key', async (req, res) => {
   try {
     const f = await StoredFile.findById(req.params.id);
     if (!f || f.key !== req.params.key) return res.status(404).json({ message: 'File not found' });
-    const inline = f.mimeType.startsWith('image/') || f.mimeType === 'application/pdf';
+    // Show it, or save it. A picture or a PDF opens in the tab by default, which is what someone
+    // reading a homework sheet wants; ?download=1 is the same file asked for as a copy to keep,
+    // which is what the office printing it wants. Both now exist, because the screens offer both.
+    const wantsCopy = req.query.download === '1';
+    const inline = !wantsCopy && (f.mimeType.startsWith('image/') || f.mimeType === 'application/pdf');
     res.set({
       'Content-Type': f.mimeType,
       'Content-Length': f.data.length,
@@ -79,8 +83,16 @@ router.get('/view', authenticate, (req, res) => {
       res.setHeader('Content-Length', fileRes.headers['content-length']);
     }
 
-    // Inline display (browser opens it in-tab), not download
-    res.setHeader('Content-Disposition', 'inline');
+    // Inline by default so the browser opens it in a tab; ?download=1 asks for a copy instead.
+    if (req.query.download === '1') {
+      const name = (() => {
+        const last = decodeURIComponent(parsedUrl.pathname).split('/').filter(Boolean).pop() || 'file';
+        return /[\r\n"]/.test(last) ? 'file' : last;       // never let a file name forge a header
+      })();
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(name)}"`);
+    } else {
+      res.setHeader('Content-Disposition', 'inline');
+    }
 
     fileRes.pipe(res);
   }).on('error', (err) => {
